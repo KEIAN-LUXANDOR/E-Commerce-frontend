@@ -1,0 +1,118 @@
+# Save as: .github/workflows/frontend-ci-cd.yml
+# (This replaces the old ci.yml - delete that file.)
+#
+# Push to any branch / pull request -> verify job (typecheck, lint, test, build)
+# Push / merge into main            -> verify job, then deploy to kl-backend-vm
+
+name: Frontend CI/CD
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  # ---------------------------------------------------------------
+  # 1. CI: typecheck, lint, test, build (heavy work on GitHub, not the 1 GB VM)
+  # ---------------------------------------------------------------
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      # NEXT_PUBLIC_* values are baked in at build time, so the build
+      # needs the same .env.production you use on the server.
+      - name: Create .env.production for the build
+        env:
+          ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
+        run: printf '%s\n' "$ENV_PRODUCTION" > .env.production
+
+      - name: Build
+        run: npm run build
+
+      # Only package + upload when this run will deploy (main branch, not a PR)
+      - name: Package release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          tar -czf release.tgz \
+            --exclude='.next/cache' \
+            .next public package.json package-lock.json next.config.ts
+          ls -lh release.tgz
+
+      - name: Upload release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release.tgz
+          retention-days: 7
+
+  # ---------------------------------------------------------------
+  # 2. CD: copy the build to the VM and switch over (auto-rollback if it fails)
+  # ---------------------------------------------------------------
+  deploy:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    env:
+      SERVER_HOST: ${{ secrets.SERVER_HOST }}
+      SERVER_USER: ${{ secrets.SERVER_USER }}
+    steps:
+      - uses: actions/checkout@v4 # needed for scripts/deploy-vm.sh
+
+      - name: Download release
+        uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - name: Set up SSH key
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -T 15 -H "$SERVER_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload release to VM
+        run: |
+          scp -i ~/.ssh/deploy_key release.tgz \
+            "$SERVER_USER@$SERVER_HOST:/tmp/keian-frontend-release.tgz"
+
+      - name: Deploy on VM
+        run: |
+          ssh -i ~/.ssh/deploy_key "$SERVER_USER@$SERVER_HOST" 'bash -s' \
+            < scripts/deploy-vm.sh
+
+      - name: Check live site
+        run: curl -fsS -o /dev/null -w "keianluxandor.in -> HTTP %{http_code}\n" https://keianluxandor.in
