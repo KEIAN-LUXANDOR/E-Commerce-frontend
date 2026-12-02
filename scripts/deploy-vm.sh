@@ -11,16 +11,60 @@ APP_NAME="keian-frontend"                  # PM2 process name
 APP_DIR="$HOME/keian-frontend"             # live folder
 NEW_DIR="$HOME/keian-frontend-new"         # next version being prepared
 PREV_DIR="$HOME/keian-frontend-prev"       # previous version (for rollback)
-FAILED_DIR="$HOME/keian-frontend-failed"   # kept if a deploy fails, for debugging
+FAILED_DIR="$HOME/keian-frontend-failed-$(date +%s)"
 RELEASE="/tmp/keian-frontend-release.tgz"
 PORT=3000
+ROLLBACK_REQUIRED=0
 
 # Load Node/PM2 if they were installed with nvm
 export NVM_DIR="$HOME/.nvm"
 # shellcheck disable=SC1091
 [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 
-echo "==> Node $(node -v), PM2 $(pm2 -v)"
+if [ ! -f "$RELEASE" ]; then
+  echo "Release archive not found: $RELEASE" >&2
+  exit 1
+fi
+if [ ! -d "$APP_DIR" ] || [ ! -f "$APP_DIR/.env.production" ]; then
+  echo "Live app directory or its .env.production is missing: $APP_DIR" >&2
+  exit 1
+fi
+
+echo "==> Node $(node -v), npm $(npm -v), PM2 $(pm2 -v)"
+
+rollback_on_failure() {
+  local deploy_status=$?
+  trap - EXIT
+
+  if [ "$deploy_status" -ne 0 ] && [ "$ROLLBACK_REQUIRED" -eq 1 ]; then
+    echo "!! Deployment failed after switching. Restoring the previous version." >&2
+    pm2 logs "$APP_NAME" --lines 40 --nostream || true
+
+    if [ -d "$APP_DIR" ]; then
+      if mv "$APP_DIR" "$FAILED_DIR"; then
+        echo "!! Failed release kept at $FAILED_DIR."
+      else
+        echo "!! Could not preserve the failed release; previous version remains at $PREV_DIR." >&2
+        exit "$deploy_status"
+      fi
+    fi
+
+    if [ -d "$PREV_DIR" ]; then
+      if mv "$PREV_DIR" "$APP_DIR"; then
+        if ! pm2 restart "$APP_NAME" --update-env; then
+          echo "!! Previous files restored, but PM2 could not restart them." >&2
+        fi
+      else
+        echo "!! Could not restore the previous version from $PREV_DIR." >&2
+      fi
+    else
+      echo "!! Previous version is missing at $PREV_DIR." >&2
+    fi
+  fi
+
+  exit "$deploy_status"
+}
+trap rollback_on_failure EXIT
 
 echo "==> Unpacking new release"
 rm -rf "$NEW_DIR"
@@ -35,32 +79,29 @@ if [ -d "$APP_DIR/node_modules" ] && cmp -s "$APP_DIR/package-lock.json" "$NEW_D
   echo "    package-lock.json unchanged -> reusing node_modules (fast, no extra RAM)"
   cp -al "$APP_DIR/node_modules" "$NEW_DIR/node_modules"
 else
-  echo "    package-lock.json changed -> npm ci (installs ARM builds of native packages)"
-  (cd "$NEW_DIR" && npm ci --omit=dev --no-audit --no-fund)
+  echo "    package-lock.json changed -> npm ci (installs platform-specific optional packages)"
+  (cd "$NEW_DIR" && npm ci --omit=dev --include=optional --no-audit --no-fund)
 fi
 
 echo "==> Switching to new version"
 rm -rf "$PREV_DIR"
 mv "$APP_DIR" "$PREV_DIR"
+ROLLBACK_REQUIRED=1
 mv "$NEW_DIR" "$APP_DIR"
 pm2 restart "$APP_NAME" --update-env
 
 echo "==> Health check on http://127.0.0.1:$PORT"
 for i in $(seq 1 20); do
-  if curl -fsS -o /dev/null "http://127.0.0.1:$PORT"; then
+  if curl --fail --silent --show-error --output /dev/null \
+    --connect-timeout 2 --max-time 5 "http://127.0.0.1:$PORT"; then
     echo "==> App is up (attempt $i). Deploy finished."
     pm2 save
     rm -f "$RELEASE"
+    ROLLBACK_REQUIRED=0
     exit 0
   fi
   sleep 3
 done
 
-echo "!! App did not respond after 60s. Rolling back to previous version."
-pm2 logs "$APP_NAME" --lines 40 --nostream || true
-rm -rf "$FAILED_DIR"
-mv "$APP_DIR" "$FAILED_DIR"
-mv "$PREV_DIR" "$APP_DIR"
-pm2 restart "$APP_NAME" --update-env
-echo "!! Rolled back. Failed version kept in $FAILED_DIR"
+echo "!! App did not respond after 60s." >&2
 exit 1

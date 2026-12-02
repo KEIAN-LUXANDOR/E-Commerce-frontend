@@ -1,78 +1,65 @@
-# Azure App Service deployment
-
-This is a standalone Next.js server app for **Azure App Service on Linux**.
-It preserves server rendering, API routes, and the admin authorization proxy.
-Do not deploy it as a static site.
-
-## Configure Azure before the first deployment
-
-Create a Linux Web App on the **Node 24 LTS** runtime. The suggested **B1**
-App Service plan is paid; it is not a free tier.
-
-In **App Service → Settings → Environment variables → App settings**, add:
-
-| Name | Value |
-| --- | --- |
-| `API_URL` | Verified backend origin; do not set an unverified hostname |
-| `NEXT_PUBLIC_USE_MOCK_API` | `false` |
-| `NEXT_PUBLIC_SITE_URL` | `https://keianluxandor.in` |
-| `SCM_DO_BUILD_DURING_DEPLOYMENT` | `true` |
-
-Add both `keianluxandor.in` and `www.keianluxandor.in` as custom hostnames
-on the Azure Web App and configure their DNS records as Azure directs. Bind
-valid TLS certificates for both names. The app permanently redirects
-`www.keianluxandor.in` requests to `https://keianluxandor.in`, preserving
-the requested path and query.
-
-Set these settings before deployment because `NEXT_PUBLIC_SITE_URL` is
-embedded during the Next.js build. Never put secrets in `NEXT_PUBLIC_*`
-settings or commit a real `.env` file. Azure's default
-`YOUR-APP-NAME.azurewebsites.net` hostname may also be used for testing.
-
-The API setting is the **origin only**. This Azure package adds `/api/v1` to API
-requests and sends product images to `/images/**` on the same backend host.
-
-## Create and deploy the ZIP (PowerShell)
-
-From the repository root:
-
-```powershell
-.\azure-deployment\package-azure.ps1
-az webapp deploy --resource-group YOUR-RESOURCE-GROUP --name YOUR-APP-NAME --src-path .\azure-deployment\azure-deployment.zip --type zip
-```
-
-The ZIP contains the contents of this folder at its root, not an enclosing
-`azure-deployment` directory. It excludes dependencies, build output, caches,
-and local environment files. With build automation enabled, Azure restores
-packages and runs the app's `npm run build`.
-
-In **App Service → Settings → Configuration → General settings**, set the
-startup command to `npm run start`. Next.js uses the `PORT` provided by App
-Service.
-
-After deployment, browse to `https://keianluxandor.in` and test catalog
-loading, sign-in/session cookies, contact form, checkout, and admin
-authorization. Backend availability and production behavior have not been
-verified by this source package alone.
 # E-commerce frontend
 
 Next.js storefront using the documented Spring Boot product and category APIs.
 It displays a clear empty state when the catalogue has no records.
+
+## Azure Linux VM deployment
+
+The GitHub Actions workflow in
+[`.github/workflows/frontend-ci-cd.yml`](.github/workflows/frontend-ci-cd.yml)
+runs CI for pushes and pull requests. A successful push to `main` also deploys
+to the existing Azure Linux VM over SSH. Production deployment is to the VM
+using PM2; the workflow does not deploy to Azure App Service.
+
+Configure these GitHub Actions secrets:
+
+| Secret | Purpose |
+| --- | --- |
+| `ENV_PRODUCTION` | Build-time environment file content. The workflow uses only `API_URL`, `NEXT_PUBLIC_USE_MOCK_API`, `NEXT_PUBLIC_SITE_URL`, and `NEXT_PUBLIC_WHATSAPP_NUMBER`. |
+| `SERVER_HOST` | VM hostname or IP address |
+| `SERVER_USER` | SSH deployment account |
+| `SSH_KEY` | Private key for that account |
+| `SSH_KNOWN_HOSTS` | The VM's verified SSH host-key entry, obtained and checked through a trusted channel |
+
+`ENV_PRODUCTION` must be a repository or organization secret because the
+`verify` job reads it. The SSH connection secrets can be repository secrets or
+secrets in the workflow's `production` environment.
+
+The workflow uses `.env.example` for non-production builds and only reads
+`ENV_PRODUCTION` on pushes to `main`. The `.env.production` file itself is not
+included in the uploaded release; the VM keeps its own copy and the deployment
+script carries it forward.
+
+The VM must already have a Next.js-supported Node.js version (20.9 or newer),
+npm, PM2, and the `keian-frontend` PM2 process configured. Node.js 24 and npm
+11.6.2 match CI. The live app directory is `$HOME/keian-frontend`; its
+`.env.production` must exist. Configure the PM2 process to run `npm run start`
+from that directory on port `3000`, and configure PM2 startup persistence and
+the VM's reverse proxy separately. The deployment script prepares the release,
+installs production dependencies when the lockfile changes, switches versions,
+restarts PM2, checks the local health endpoint, and restores the previous
+version if the switch or health check fails. It does not bootstrap a new VM or
+create the initial PM2 process.
+
+`package-azure.ps1` is a separate ZIP-packaging utility and is not used by this
+VM deployment workflow.
 
 ## Development
 
 Run commands from the repository root:
 
 ```powershell
-npm install
+npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000>. Keep only one dev server running for this project;
-stop it before reinstalling dependencies or running a production build.
+Open <http://localhost:3000>. `npm run dev` starts the local mock API and
+Next.js frontend. For frontend-only development against a separately managed
+backend, use `npm run dev:frontend` and configure `API_URL`. The mock API can
+also be started separately with `npm run dev:api`.
 
-Other root commands: `npm run lint`, `npm run typecheck`, `npm test`, and
-`npm run build`.
+Other root commands: `npm run typecheck`, `npm run lint`, `npm test`,
+`npm run build`, and `npm run start`.
 
 For frontend setup and environment configuration, see
 [`docs/FRONTEND_GUIDE.md`](docs/FRONTEND_GUIDE.md). For the API route inventory,

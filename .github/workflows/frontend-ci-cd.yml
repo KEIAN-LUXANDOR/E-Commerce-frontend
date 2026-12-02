@@ -1,9 +1,3 @@
-# Save as: .github/workflows/frontend-ci-cd.yml
-# (This replaces the old ci.yml - delete that file.)
-#
-# Push to any branch / pull request -> verify job (typecheck, lint, test, build)
-# Push / merge into main            -> verify job, then deploy to kl-backend-vm
-
 name: Frontend CI/CD
 
 on:
@@ -18,9 +12,6 @@ env:
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
-  # ---------------------------------------------------------------
-  # 1. CI: typecheck, lint, test, build (heavy work on GitHub, not the 1 GB VM)
-  # ---------------------------------------------------------------
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -29,12 +20,17 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24.11.1
           cache: npm
           cache-dependency-path: package-lock.json
 
+      - name: Pin npm version
+        run: |
+          npm install --global npm@11.6.2
+          test "$(npm --version)" = "11.6.2"
+
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --include=optional
 
       - name: Typecheck
         run: npm run typecheck
@@ -45,17 +41,33 @@ jobs:
       - name: Test
         run: npm test
 
-      # NEXT_PUBLIC_* values are baked in at build time, so the build
-      # needs the same .env.production you use on the server.
-      - name: Create .env.production for the build
+      - name: Configure non-production build environment
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+        run: cp .env.example .env.production
+
+      - name: Configure production build environment
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
-        run: printf '%s\n' "$ENV_PRODUCTION" > .env.production
+        run: |
+          set -euo pipefail
+          if [ -z "$ENV_PRODUCTION" ]; then
+            echo "The ENV_PRODUCTION repository secret is required for production builds." >&2
+            exit 1
+          fi
+          printf '%s\n' "$ENV_PRODUCTION" |
+            awk '/^[[:space:]]*(API_URL|NEXT_PUBLIC_USE_MOCK_API|NEXT_PUBLIC_SITE_URL|NEXT_PUBLIC_WHATSAPP_NUMBER)[[:space:]]*=/ { print }' \
+              > .env.production
+          for name in API_URL NEXT_PUBLIC_USE_MOCK_API NEXT_PUBLIC_SITE_URL; do
+            if ! grep -Eq "^[[:space:]]*$name[[:space:]]*=" .env.production; then
+              echo "The production environment is missing $name." >&2
+              exit 1
+            fi
+          done
 
       - name: Build
         run: npm run build
 
-      # Only package + upload when this run will deploy (main branch, not a PR)
       - name: Package release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
@@ -72,9 +84,6 @@ jobs:
           path: release.tgz
           retention-days: 7
 
-  # ---------------------------------------------------------------
-  # 2. CD: copy the build to the VM and switch over (auto-rollback if it fails)
-  # ---------------------------------------------------------------
   deploy:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -88,7 +97,7 @@ jobs:
       SERVER_HOST: ${{ secrets.SERVER_HOST }}
       SERVER_USER: ${{ secrets.SERVER_USER }}
     steps:
-      - uses: actions/checkout@v4 # needed for scripts/deploy-vm.sh
+      - uses: actions/checkout@v4
 
       - name: Download release
         uses: actions/download-artifact@v4
@@ -98,21 +107,43 @@ jobs:
       - name: Set up SSH key
         env:
           SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
+          set -euo pipefail
+          test -n "$SERVER_HOST" || { echo "SERVER_HOST secret is required." >&2; exit 1; }
+          test -n "$SERVER_USER" || { echo "SERVER_USER secret is required." >&2; exit 1; }
+          test -n "$SSH_KEY" || { echo "SSH_KEY secret is required." >&2; exit 1; }
+          test -n "$SSH_KNOWN_HOSTS" || { echo "SSH_KNOWN_HOSTS secret is required." >&2; exit 1; }
           mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -T 15 -H "$SERVER_HOST" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
 
       - name: Upload release to VM
         run: |
-          scp -i ~/.ssh/deploy_key release.tgz \
+          scp -i ~/.ssh/deploy_key \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" \
+            release.tgz \
             "$SERVER_USER@$SERVER_HOST:/tmp/keian-frontend-release.tgz"
 
       - name: Deploy on VM
         run: |
-          ssh -i ~/.ssh/deploy_key "$SERVER_USER@$SERVER_HOST" 'bash -s' \
+          ssh -i ~/.ssh/deploy_key \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" \
+            "$SERVER_USER@$SERVER_HOST" 'bash -s' \
             < scripts/deploy-vm.sh
 
       - name: Check live site
-        run: curl -fsS -o /dev/null -w "keianluxandor.in -> HTTP %{http_code}\n" https://keianluxandor.in
+        run: >-
+          curl --fail --silent --show-error --location --output /dev/null
+          --write-out "keianluxandor.in -> HTTP %{http_code}\n"
+          --connect-timeout 10 --max-time 30 --retry 3 --retry-delay 2
+          --retry-connrefused https://keianluxandor.in
