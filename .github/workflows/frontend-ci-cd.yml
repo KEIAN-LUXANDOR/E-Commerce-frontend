@@ -1,0 +1,149 @@
+name: Frontend CI/CD
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.11.1
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Pin npm version
+        run: |
+          npm install --global npm@11.6.2
+          test "$(npm --version)" = "11.6.2"
+
+      - name: Install dependencies
+        run: npm ci --include=optional
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Configure non-production build environment
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+        run: cp .env.example .env.production
+
+      - name: Configure production build environment
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ENV_PRODUCTION" ]; then
+            echo "The ENV_PRODUCTION repository secret is required for production builds." >&2
+            exit 1
+          fi
+          printf '%s\n' "$ENV_PRODUCTION" |
+            awk '/^[[:space:]]*(API_URL|NEXT_PUBLIC_USE_MOCK_API|NEXT_PUBLIC_SITE_URL|NEXT_PUBLIC_WHATSAPP_NUMBER)[[:space:]]*=/ { print }' \
+              > .env.production
+          for name in API_URL NEXT_PUBLIC_USE_MOCK_API NEXT_PUBLIC_SITE_URL; do
+            if ! grep -Eq "^[[:space:]]*$name[[:space:]]*=" .env.production; then
+              echo "The production environment is missing $name." >&2
+              exit 1
+            fi
+          done
+
+      - name: Build
+        run: npm run build
+
+      - name: Package release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          tar -czf release.tgz \
+            --exclude='.next/cache' \
+            .next public package.json package-lock.json next.config.ts
+          ls -lh release.tgz
+
+      - name: Upload release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release.tgz
+          retention-days: 7
+
+  deploy:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    env:
+      SERVER_HOST: ${{ secrets.SERVER_HOST }}
+      SERVER_USER: ${{ secrets.SERVER_USER }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download release
+        uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - name: Set up SSH key
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SERVER_HOST" || { echo "SERVER_HOST secret is required." >&2; exit 1; }
+          test -n "$SERVER_USER" || { echo "SERVER_USER secret is required." >&2; exit 1; }
+          test -n "$SSH_KEY" || { echo "SSH_KEY secret is required." >&2; exit 1; }
+          test -n "$SSH_KNOWN_HOSTS" || { echo "SSH_KNOWN_HOSTS secret is required." >&2; exit 1; }
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Upload release to VM
+        run: |
+          scp -i ~/.ssh/deploy_key \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" \
+            release.tgz \
+            "$SERVER_USER@$SERVER_HOST:/tmp/keian-frontend-release.tgz"
+
+      - name: Deploy on VM
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" \
+            "$SERVER_USER@$SERVER_HOST" 'bash -s' \
+            < scripts/deploy-vm.sh
+
+      - name: Check live site
+        run: >-
+          curl --fail --silent --show-error --location --output /dev/null
+          --write-out "keianluxandor.in -> HTTP %{http_code}\n"
+          --connect-timeout 10 --max-time 30 --retry 3 --retry-delay 2
+          --retry-connrefused https://keianluxandor.in

@@ -15,8 +15,9 @@ function isAdminUser(role?: string | null): boolean {
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const isDevelopment = process.env.NODE_ENV === "development";
+  const [email, setEmail] = useState(isDevelopment ? "admin@example.com" : "");
+  const [password, setPassword] = useState(isDevelopment ? "Admin@12345" : "");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -44,7 +45,7 @@ export default function AdminLoginPage() {
       router.refresh();
     } catch (err: unknown) {
       if (err instanceof ApiError) {
-        setError(err.detail || "Invalid email or password.");
+        setError(err.status === 401 ? err.detail || "Invalid email or password." : err.detail || err.message);
       } else {
         setError(err instanceof Error ? err.message : "An unexpected error occurred.");
       }

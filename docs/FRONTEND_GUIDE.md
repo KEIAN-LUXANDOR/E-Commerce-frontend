@@ -9,7 +9,7 @@ the API contract as authoritative when they differ from older setup notes.
 - The frontend talks to a Spring Boot REST backend; it does not connect directly
   to PostgreSQL.
 - API route inventory: [`API-ROUTES.md`](./API-ROUTES.md). Local startup
-  instructions are in [`../README.md`](../README.md).
+  instructions are below.
 - Architecture, integrations, testing, and concerns are described in
   [`codebase/`](./codebase/).
 
@@ -18,13 +18,27 @@ the API contract as authoritative when they differ from older setup notes.
 Run from the frontend workspace:
 
 ```powershell
+# Starts both Next.js and the local mock API.
 npm run dev
+```
+
+For frontend-only development against a separately managed backend, use
+`npm run dev:frontend` and configure `API_URL`. The mock API can also be started
+separately with `npm run dev:api`.
+
+Run validation commands separately when needed:
+
+```powershell
 npm run typecheck
 npm run lint
 npm test
 npm run build
 npm run start
 ```
+
+For local admin sign-in, the form is prefilled with `admin@example.com` /
+`Admin@12345`. These credentials are for local development only and do not
+create an account on the production backend.
 
 Do not run a second development server on the same project while one is already
 using its `.next` directory. For backend-backed pages, configure the variables in [`../.env.example`](../.env.example).

@@ -72,3 +72,11 @@ The `azure-deployment` and `vercel-deployment` directories were not changed.
   `npm run lint` but the root package manifest had no `lint` script.
 - Added the lint script and the ESLint 9 / matching Next.js ESLint configuration
   dependencies already referenced by `eslint.config.mjs`.
+
+## VM Deployment Script
+
+- Validates the CI release archive before extracting or switching live folders.
+- Copies `.env.production` with owner-only permissions (`0600`).
+- Keeps the health-check deadline bounded to 60 seconds.
+- Rolls back when deployment receives a termination signal after switching
+  directories.
