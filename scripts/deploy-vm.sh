@@ -2,10 +2,11 @@
 # Save as: scripts/deploy-vm.sh   (must use LF line endings, not CRLF)
 #
 # Runs ON kl-backend-vm. GitHub Actions calls it over SSH after uploading
-# /tmp/keian-frontend-release.tgz. It builds the new version in a separate
+# /tmp/keian-frontend-release.tgz. It stages the CI-built release in a separate
 # folder, swaps folders, restarts PM2, and rolls back if the app doesn't come up.
 
 set -euo pipefail
+umask 077
 
 APP_NAME="keian-frontend"                  # PM2 process name
 APP_DIR="$HOME/keian-frontend"             # live folder
@@ -14,6 +15,8 @@ PREV_DIR="$HOME/keian-frontend-prev"       # previous version (for rollback)
 FAILED_DIR="$HOME/keian-frontend-failed-$(date +%s)"
 RELEASE="/tmp/keian-frontend-release.tgz"
 PORT=3000
+HEALTH_TIMEOUT_SECONDS=60
+HEALTH_INTERVAL_SECONDS=3
 ROLLBACK_REQUIRED=0
 
 # Load Node/PM2 if they were installed with nvm
@@ -65,14 +68,27 @@ rollback_on_failure() {
   exit "$deploy_status"
 }
 trap rollback_on_failure EXIT
+trap 'exit 1' HUP INT TERM
 
 echo "==> Unpacking new release"
+if ! tar -tzf "$RELEASE" > /dev/null; then
+  echo "Release archive is invalid: $RELEASE" >&2
+  exit 1
+fi
+ARCHIVE_CONTENTS=$(tar -tzf "$RELEASE")
+for required_file in .next/BUILD_ID package.json package-lock.json next.config.ts; do
+  if ! printf '%s\n' "$ARCHIVE_CONTENTS" | grep -Fqx -- "$required_file"; then
+    echo "Release archive is missing required file: $required_file" >&2
+    exit 1
+  fi
+done
+
 rm -rf "$NEW_DIR"
 mkdir -p "$NEW_DIR"
 tar -xzf "$RELEASE" -C "$NEW_DIR"
 
 # Runtime secrets stay on the server; copy them into the new version
-cp "$APP_DIR/.env.production" "$NEW_DIR/.env.production"
+install -m 600 "$APP_DIR/.env.production" "$NEW_DIR/.env.production"
 
 echo "==> Installing production dependencies"
 if [ -d "$APP_DIR/node_modules" ] && cmp -s "$APP_DIR/package-lock.json" "$NEW_DIR/package-lock.json"; then
@@ -91,17 +107,35 @@ mv "$NEW_DIR" "$APP_DIR"
 pm2 restart "$APP_NAME" --update-env
 
 echo "==> Health check on http://127.0.0.1:$PORT"
-for i in $(seq 1 20); do
-  if curl --fail --silent --show-error --output /dev/null \
-    --connect-timeout 2 --max-time 5 "http://127.0.0.1:$PORT"; then
-    echo "==> App is up (attempt $i). Deploy finished."
+HEALTH_DEADLINE=$((SECONDS + HEALTH_TIMEOUT_SECONDS))
+ATTEMPT=0
+while [ "$SECONDS" -lt "$HEALTH_DEADLINE" ]; do
+  REMAINING_SECONDS=$((HEALTH_DEADLINE - SECONDS))
+  PROBE_TIMEOUT_SECONDS=2
+  if [ "$REMAINING_SECONDS" -lt "$PROBE_TIMEOUT_SECONDS" ]; then
+    PROBE_TIMEOUT_SECONDS=$REMAINING_SECONDS
+  fi
+
+  ATTEMPT=$((ATTEMPT + 1))
+  if curl --fail --silent --output /dev/null \
+    --connect-timeout "$PROBE_TIMEOUT_SECONDS" --max-time "$PROBE_TIMEOUT_SECONDS" \
+    "http://127.0.0.1:$PORT"; then
+    echo "==> App is up (attempt $ATTEMPT). Deploy finished."
     pm2 save
     rm -f "$RELEASE"
     ROLLBACK_REQUIRED=0
     exit 0
   fi
-  sleep 3
+
+  REMAINING_SECONDS=$((HEALTH_DEADLINE - SECONDS))
+  if [ "$REMAINING_SECONDS" -gt 0 ]; then
+    if [ "$REMAINING_SECONDS" -lt "$HEALTH_INTERVAL_SECONDS" ]; then
+      sleep "$REMAINING_SECONDS"
+    else
+      sleep "$HEALTH_INTERVAL_SECONDS"
+    fi
+  fi
 done
 
-echo "!! App did not respond after 60s." >&2
+echo "!! App did not respond within ${HEALTH_TIMEOUT_SECONDS}s." >&2
 exit 1
