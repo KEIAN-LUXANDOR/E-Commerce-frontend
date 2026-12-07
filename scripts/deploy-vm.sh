@@ -77,7 +77,9 @@ if ! tar -tzf "$RELEASE" > /dev/null; then
 fi
 ARCHIVE_CONTENTS=$(tar -tzf "$RELEASE")
 for required_file in .next/BUILD_ID package.json package-lock.json next.config.ts; do
-  if ! printf '%s\n' "$ARCHIVE_CONTENTS" | grep -Fqx -- "$required_file"; then
+  # Here-string, not a pipe: with pipefail, grep -q exiting early would make
+  # the pipe fail on large archives and report a present file as missing.
+  if ! grep -Fqx -- "$required_file" <<< "$ARCHIVE_CONTENTS"; then
     echo "Release archive is missing required file: $required_file" >&2
     exit 1
   fi
