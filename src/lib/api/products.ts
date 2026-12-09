@@ -21,14 +21,8 @@ export async function getProduct(slug: string): Promise<Product | null> {
   return apiFetch<Product | null>(`/products/${encodeURIComponent(slug)}`, { allow404: true });
 }
 
-// Legacy helper for the home page (app/page.tsx)
+// New arrivals for the home page (app/page.tsx)
 export async function getNewArrivals(limit: number = 4): Promise<Product[]> {
-  try {
-    // Fetches the newest items that have an image to display on the home page carousel/grid
-    const page = await getProducts(`?sort=newest&size=${limit}&withImage=true`);
-    return page.items || [];
-  } catch (error) {
-    console.error("Failed to fetch new arrivals:", error);
-    return [];
-  }
+  const page = await getProducts(`?sort=newest&size=${limit}&withImage=true`);
+  return page.items;
 }
