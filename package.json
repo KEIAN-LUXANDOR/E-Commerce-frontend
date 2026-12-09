@@ -15,7 +15,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --config vitest.config.mts",
     "test:watch": "vitest --config vitest.config.mts",
-    "coverage": "vitest run --coverage --config vitest.config.mts"
+    "coverage": "vitest run --coverage --config vitest.config.mts",
+    "test:report": "node scripts/test-report.mjs"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "^5.3.0",

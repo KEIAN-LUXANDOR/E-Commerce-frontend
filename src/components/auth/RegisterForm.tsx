@@ -7,6 +7,7 @@ import { register, resendVerification } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 import { normaliseEmail, normalisePhone, validateRegister, type FieldErrors } from "@/lib/validators";
 import { MARKET_GROUPS, type MarketCountryCode } from "@/lib/market/countries";
+import { getCallingCode } from "@/lib/market/address-validation";
 import { Button } from "@/components/ui/button";
 
 export function RegisterForm() {
@@ -186,21 +187,35 @@ export function RegisterForm() {
                 </optgroup>
               ))}
             </select>
-            <input
-              id="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              aria-invalid={Boolean(fieldErrors.phone)}
-              aria-describedby={fieldErrors.phone ? "phone-error" : undefined}
-              className={`h-12 min-w-0 rounded-lg border bg-surface px-4 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-loupe/20 transition-all ${
-                fieldErrors.phone ? "border-out focus:border-out" : "border-line focus:border-ink"
-              }`}
-              placeholder="+1 (212) 555-0123"
-            />
+            <div className="relative min-w-0">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm text-slate"
+              >
+                +{getCallingCode(phoneCountry)}
+              </span>
+              <span id="phone-country-code" className="sr-only">
+                Country calling code +{getCallingCode(phoneCountry)}.
+              </span>
+              <input
+                id="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                aria-invalid={Boolean(fieldErrors.phone)}
+                aria-describedby={`phone-country-code phone-help${fieldErrors.phone ? " phone-error" : ""}`}
+                className={`h-12 w-full min-w-0 rounded-lg border bg-surface pl-14 pr-4 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-loupe/20 transition-all ${
+                  fieldErrors.phone ? "border-out focus:border-out" : "border-line focus:border-ink"
+                }`}
+                placeholder="Phone number"
+              />
+            </div>
           </div>
+          <p id="phone-help" className="mt-1 text-xs text-slate">
+            Enter a local number or the complete international number.
+          </p>
           {fieldErrors.phone && <p id="phone-error" role="alert" className="mt-1 text-xs text-out">{fieldErrors.phone}</p>}
         </div>
 
