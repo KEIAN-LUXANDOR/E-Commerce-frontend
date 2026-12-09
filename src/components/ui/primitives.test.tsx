@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as React from "react";
-import { renderToString } from "react-dom/server";
+import { render, screen } from "@testing-library/react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge, badgeVariants } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -21,16 +21,15 @@ describe("UI Primitives - Spec v3", () => {
       expect(classes).toContain("border-[var(--color-line-dark)]");
     });
 
-    it("renders button element with text content in SSR", () => {
-      const html = renderToString(<Button variant="primary">Acquire Diamond</Button>);
-      expect(html).toContain("Acquire Diamond");
-      expect(html).toContain("<button");
+    it("renders button element with text content", () => {
+      render(<Button variant="primary">Acquire Diamond</Button>);
+      expect(screen.getByRole("button", { name: "Acquire Diamond" })).toBeInTheDocument();
     });
 
     it("renders loading spinner and disabled state when isLoading is true", () => {
-      const html = renderToString(<Button isLoading>Processing</Button>);
-      expect(html).toContain("disabled=\"\"");
-      expect(html).toContain("animate-spin");
+      const { container } = render(<Button isLoading>Processing</Button>);
+      expect(screen.getByRole("button", { name: "Processing" })).toBeDisabled();
+      expect(container.querySelector(".animate-spin")).toBeInTheDocument();
     });
   });
 
@@ -45,9 +44,8 @@ describe("UI Primitives - Spec v3", () => {
     });
 
     it("renders bullet dot when withDot is true", () => {
-      const html = renderToString(<Badge variant="ok" withDot>In Vault</Badge>);
-      expect(html).toContain("In Vault");
-      expect(html).toContain("rounded-full");
+      render(<Badge variant="ok" withDot>In Vault</Badge>);
+      expect(screen.getByText("In Vault")).toHaveClass("rounded-full");
     });
   });
 

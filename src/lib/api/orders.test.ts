@@ -1,6 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("orders api", () => {
+  beforeEach(() => vi.resetModules());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
   it("translates order listing pages to UI summaries", async () => {
     vi.stubGlobal("window", {});
     const fetchMock = vi.fn().mockResolvedValue(
@@ -47,6 +53,48 @@ describe("orders api", () => {
         },
       ],
     });
+  });
+
+  it("uses default pagination and fallbacks for orders without item details", async () => {
+    vi.stubGlobal("window", {});
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({
+      page: 0,
+      size: 20,
+      totalItems: 2,
+      totalPages: 1,
+      items: [
+        {
+          orderNumber: "KL100004",
+          status: "PAID",
+          createdAt: "2026-10-28T00:00:00.000Z",
+          totalPaise: 1000,
+        },
+        {
+          orderNumber: "KL100005",
+          status: "PAID",
+          createdAt: "2026-10-28T00:00:00.000Z",
+          totalPaise: 2000,
+          items: [],
+        },
+      ],
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { listOrders } = await import("@/lib/api/orders");
+    const result = await listOrders();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/account/orders?page=0&size=20",
+      expect.objectContaining({ method: "GET", cache: "no-store" }),
+    );
+    expect(result.items.map(({ itemCount, firstItemName, firstItemImageUrl }) => ({
+      itemCount,
+      firstItemName,
+      firstItemImageUrl,
+    }))).toEqual([
+      { itemCount: 0, firstItemName: "Diamond order", firstItemImageUrl: null },
+      { itemCount: 0, firstItemName: "Diamond order", firstItemImageUrl: null },
+    ]);
   });
 
   it("uses the supplied Razorpay create and verify contracts", async () => {
@@ -104,5 +152,63 @@ describe("orders api", () => {
       credentials: "include",
     });
     expect(new Headers(fetchMock.mock.calls[2][1]?.headers).get("X-CSRF-TOKEN")).toBe("csrf-test");
+  });
+
+  it("uses encoded order routes and CSRF-protected mutation contracts", async () => {
+    vi.stubGlobal("window", {});
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      void init;
+      const url = String(input);
+      if (url === "/api/auth/csrf") return Response.json({ token: "csrf-test" });
+      if (url === "/api/orders/track") return Response.json({ status: "IN_TRANSIT" });
+      return Response.json({ message: "ok" });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { cancelOrder, createOrder, getOrder, invoiceUrl, requestReturn, trackOrder } =
+      await import("@/lib/api/orders");
+    const orderNumber = "KL/100?";
+
+    await getOrder(orderNumber);
+    await cancelOrder(orderNumber);
+    await createOrder("address/id");
+    await requestReturn(orderNumber, { reason: "OTHER", details: " Damaged " });
+    const tracking = await trackOrder({ orderNumber, email: "buyer@example.com" });
+
+    expect(tracking).toEqual({ status: "IN_TRANSIT" });
+    expect(invoiceUrl(orderNumber)).toBe("/api/account/orders/KL%2F100%3F/invoice");
+    expect(fetchMock.mock.calls.map(([url, init]) => [String(url), init?.method ?? "GET"])).toEqual([
+      ["/api/account/orders/KL%2F100%3F", "GET"],
+      ["/api/auth/csrf", "GET"],
+      ["/api/account/orders/KL%2F100%3F/cancel", "POST"],
+      ["/api/account/orders", "POST"],
+      ["/api/account/orders/KL%2F100%3F/return", "POST"],
+      ["/api/orders/track", "POST"],
+    ]);
+    expect(new Headers(fetchMock.mock.calls[2][1]?.headers).get("X-CSRF-TOKEN")).toBe("csrf-test");
+    expect(JSON.parse(String(fetchMock.mock.calls[3][1]?.body))).toEqual({ addressId: "address/id" });
+    expect(JSON.parse(String(fetchMock.mock.calls[4][1]?.body))).toEqual({
+      reason: "OTHER",
+      details: " Damaged ",
+    });
+    expect(JSON.parse(String(fetchMock.mock.calls[5][1]?.body))).toEqual({
+      orderNumber,
+      email: "buyer@example.com",
+    });
+  });
+
+  it("returns null for missing order and tracking records", async () => {
+    vi.stubGlobal("window", {});
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+      String(input) === "/api/auth/csrf"
+        ? Response.json({ token: "csrf-test" })
+        : new Response(null, { status: 404 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { getOrder, trackOrder } = await import("@/lib/api/orders");
+
+    await expect(getOrder("KL404")).resolves.toBeNull();
+    await expect(trackOrder({ orderNumber: "KL404", email: "buyer@example.com" })).resolves.toBeNull();
   });
 });

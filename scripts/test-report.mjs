@@ -5,6 +5,7 @@
 //   npm run test:report              -> coverage of the files the tests load
 //   npm run test:report -- --all     -> coverage of every file in src/ (honest site-wide number)
 //   npm run test:report -- --min=60  -> list files under 60% lines (default 80)
+//   npm run test:report -- --all --maxWorkers=2 -> limit workers on memory-constrained machines
 //   npm run test:report -- orders    -> only test files whose path contains "orders"
 
 import { spawnSync } from "node:child_process";
@@ -20,6 +21,7 @@ const reportFile = path.join(root, "TEST_REPORT.md");
 const args = process.argv.slice(2);
 const all = args.includes("--all");
 const minArg = args.find((a) => a.startsWith("--min="));
+const maxWorkersArg = args.find((a) => a.startsWith("--maxWorkers="));
 const minLines = minArg ? Number(minArg.slice(6)) : 80;
 const filters = args.filter((a) => !a.startsWith("--"));
 
@@ -33,6 +35,7 @@ const vitestArgs = [
   "--coverage.reporter=json", "--coverage.reporter=json-summary", "--coverage.reporter=html",
   `--coverage.reportsDirectory=${covDir}`,
 ];
+if (maxWorkersArg) vitestArgs.push(maxWorkersArg);
 if (all) {
   vitestArgs.push(
     "--coverage.include=src/**/*.{ts,tsx}",
