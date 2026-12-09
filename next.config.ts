@@ -27,7 +27,10 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    if (process.env.NEXT_PUBLIC_USE_MOCK_API !== "false") return [];
+    const useApiProxy =
+      process.env.NEXT_PUBLIC_USE_MOCK_API === "false" ||
+      (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_USE_MOCK_API !== "true");
+    if (!useApiProxy) return [];
     return [
       { source: "/api/:path*", destination: `${apiUrl}/api/v1/:path*` },
       // Product photos served by Spring Boot (/images/**) load from the same address as the website

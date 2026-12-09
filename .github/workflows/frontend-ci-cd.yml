@@ -1,0 +1,255 @@
+name: Frontend CI/CD
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # lets you run it by hand from the Actions tab
+    inputs:
+      ssh_check_only:
+        description: "Only test the SSH key and login to the VM; do not upload or deploy (main only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.11.1
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Pin npm version
+        run: |
+          npm install --global npm@11.6.2
+          test "$(npm --version)" = "11.6.2"
+
+      - name: Install dependencies
+        run: npm ci --include=optional
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Configure non-production build environment
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+        run: cp .env.example .env.production
+
+      - name: Configure production build environment
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ENV_PRODUCTION" ]; then
+            echo "The ENV_PRODUCTION repository secret is required for production builds." >&2
+            exit 1
+          fi
+          printf '%s\n' "$ENV_PRODUCTION" |
+            awk '/^[[:space:]]*(API_URL|NEXT_PUBLIC_USE_MOCK_API|NEXT_PUBLIC_SITE_URL|NEXT_PUBLIC_WHATSAPP_NUMBER)[[:space:]]*=/ { print }' \
+              > .env.production
+          for name in API_URL NEXT_PUBLIC_USE_MOCK_API NEXT_PUBLIC_SITE_URL; do
+            if ! grep -Eq "^[[:space:]]*${name}[[:space:]]*=" .env.production; then
+              echo "The production environment is missing $name." >&2
+              exit 1
+            fi
+          done
+
+      - name: Build
+        run: npm run build
+
+      - name: Package release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          tar -czf release.tgz \
+            --exclude='.next/cache' \
+            .next public package.json package-lock.json next.config.ts
+          ls -lh release.tgz
+
+      - name: Upload release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release.tgz
+          retention-days: 7
+
+  deploy:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    env:
+      SERVER_HOST: ${{ secrets.SERVER_HOST }}
+      SERVER_USER: ${{ secrets.SERVER_USER }}
+      SSH_PORT: "22"
+      REMOTE_RELEASE: /tmp/keian-frontend-release.tgz
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download release
+        uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      # Writes the key, repairs harmless encoding damage (CRLF, indentation,
+      # whole-file base64), and proves the key parses before any network call.
+      # Nothing derived from the private key is printed except its public
+      # fingerprint, which is safe to show and lets you match it on the VM.
+      - name: Set up and validate SSH key
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for name in SERVER_HOST SERVER_USER SSH_KEY SSH_KNOWN_HOSTS; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::$name is empty or not visible to this job. Check that it is a repository secret or a secret of the 'production' environment." >&2
+              exit 1
+            fi
+          done
+
+          # Secrets pasted with a trailing newline or CR would break the host/user.
+          host=$(tr -d '[:space:]' <<< "$SERVER_HOST")
+          user=$(tr -d '[:space:]' <<< "$SERVER_USER")
+
+          install -d -m 700 ~/.ssh
+          key_file="$HOME/.ssh/deploy_key"
+
+          # Drop Windows CR characters and per-line leading/trailing whitespace.
+          key=$(printf '%s\n' "$SSH_KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+
+          printf '%s\n' "$key" > "$key_file"
+          unset key
+
+          # Accept a key that was stored base64-encoded as a whole file.
+          if ! grep -q -- '-----BEGIN ' "$key_file"; then
+            if tr -d '[:space:]' < "$key_file" | base64 -d > "$key_file.decoded" 2>/dev/null &&
+               grep -q -- '-----BEGIN ' "$key_file.decoded"; then
+              echo "SSH_KEY was stored base64-encoded; decoded it."
+              tr -d '\r' < "$key_file.decoded" > "$key_file"
+            fi
+            rm -f "$key_file.decoded"
+          fi
+          chmod 600 "$key_file"
+
+          if ! keygen_error=$(ssh-keygen -y -P '' -f "$key_file" 2>&1 > "$key_file.pub"); then
+            rm -f "$key_file.pub"
+            echo "::error::SSH_KEY is not a usable private key: ${keygen_error##*: }" >&2
+            lines=$(wc -l < "$key_file")
+            if grep -q '^PuTTY-User-Key-File' "$key_file"; then
+              echo "Cause: this is a PuTTY .ppk key. Export it in OpenSSH format (PuTTYgen > Conversions > Export OpenSSH key)." >&2
+            elif grep -qE '^(ssh-(rsa|ed25519|dss)|ecdsa-sha2-|sk-)' "$key_file"; then
+              echo "Cause: this is a PUBLIC key (.pub). SSH_KEY must hold the PRIVATE key file." >&2
+            elif grep -q 'ENCRYPTED' "$key_file" || grep -q passphrase <<< "$keygen_error"; then
+              echo "Cause: the key is passphrase-protected. CI cannot type a passphrase; use a dedicated key without one." >&2
+            elif grep -qF '\n' "$key_file"; then
+              printf '%s\n' 'Cause: the secret contains literal \n text instead of real line breaks.' >&2
+            elif ! grep -q -- '-----BEGIN .*PRIVATE KEY-----' "$key_file"; then
+              echo "Cause: no '-----BEGIN ... PRIVATE KEY-----' line. The BEGIN/END lines are part of the key and must be included." >&2
+            elif ! grep -q -- '-----END .*PRIVATE KEY-----' "$key_file"; then
+              echo "Cause: no END line. The key was truncated when it was copied." >&2
+            elif [ "$lines" -le 2 ]; then
+              echo "Cause: the key was collapsed onto one line (line breaks became spaces)." >&2
+            else
+              echo "Cause: the key body is damaged. Re-copy the complete private key file." >&2
+            fi
+            exit 1
+          fi
+          echo "Private key OK. Public fingerprint (match this on the VM):"
+          ssh-keygen -lf "$key_file.pub" | awk '{print "  " $1 " " $2 " " $NF}'
+
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          lookup="$host"
+          if [ "$SSH_PORT" != "22" ]; then lookup="[$host]:$SSH_PORT"; fi
+          if ! ssh-keygen -F "$lookup" -f ~/.ssh/known_hosts > /dev/null; then
+            echo "::error::SSH_KNOWN_HOSTS has no entry for SERVER_HOST. Each line must start with exactly the same host value (IP or DNS name) as SERVER_HOST." >&2
+            exit 1
+          fi
+
+          # One connection profile, so ssh and scp cannot drift apart. It is passed
+          # with -F, so the runner's default SSH configuration plays no part.
+          cat > ~/.ssh/deploy_config <<EOF
+          Host deploy-target
+            HostName $host
+            Port $SSH_PORT
+            User $user
+            IdentityFile $key_file
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile $HOME/.ssh/known_hosts
+            ConnectTimeout 15
+            ServerAliveInterval 15
+            ServerAliveCountMax 4
+          EOF
+          chmod 600 ~/.ssh/deploy_config
+
+      # Fails here, before anything is copied, if the VM rejects the key.
+      # The key is already known to parse, so any failure is authorization,
+      # host-key or network, and the message below says which.
+      - name: Test SSH authentication
+        run: |
+          set -euo pipefail
+          if ! output=$(ssh -F ~/.ssh/deploy_config deploy-target 'echo "Connected as $(id -un) on $(hostname)"; test -f "$HOME/keian-frontend/.env.production" && echo "Live app and .env.production present" || { echo "Missing $HOME/keian-frontend/.env.production" >&2; exit 3; }' 2>&1); then
+            printf '%s\n' "$output" >&2
+            case "$output" in
+              *"Permission denied (publickey"*)
+                echo "::error::The VM refused the key. The key itself is valid (see fingerprint above), so SERVER_USER is wrong, or the key's public half is missing from that user's ~/.ssh/authorized_keys, or that file's permissions are wrong. See docs/DEPLOYMENT_SSH.md." ;;
+              *"Host key verification failed"*|*"REMOTE HOST IDENTIFICATION HAS CHANGED"*)
+                echo "::error::The VM's host key does not match SSH_KNOWN_HOSTS. Re-read it through Azure (see docs/DEPLOYMENT_SSH.md) before changing the secret." ;;
+              *"timed out"*|*"Connection refused"*|*"No route to host"*)
+                echo "::error::Could not reach port $SSH_PORT. Check the VM is running, the public IP has not changed, and the Azure NSG allows SSH from GitHub-hosted runners." ;;
+              *"Missing "*)
+                echo "::error::Authenticated, but the live app folder is not set up for this user." ;;
+              *)
+                echo "::error::SSH test failed." ;;
+            esac
+            exit 1
+          fi
+          printf '%s\n' "$output"
+
+      - name: Upload release to VM
+        if: ${{ !inputs.ssh_check_only }}
+        run: |
+          set -euo pipefail
+          scp -F ~/.ssh/deploy_config release.tgz "deploy-target:$REMOTE_RELEASE"
+          checksum=$(sha256sum release.tgz | cut -d' ' -f1)
+          ssh -F ~/.ssh/deploy_config deploy-target "printf '%s  %s\n' '$checksum' '$REMOTE_RELEASE' | sha256sum --check --strict -"
+
+      - name: Deploy on VM
+        if: ${{ !inputs.ssh_check_only }}
+        run: ssh -F ~/.ssh/deploy_config deploy-target 'bash -s' < scripts/deploy-vm.sh
+
+      - name: Check live site
+        if: ${{ !inputs.ssh_check_only }}
+        run: >-
+          curl --fail --silent --show-error --location --output /dev/null
+          --write-out "keianluxandor.in -> HTTP %{http_code}\n"
+          --connect-timeout 10 --max-time 30 --retry 3 --retry-delay 2
+          --retry-connrefused https://keianluxandor.in
+
+      - name: Remove SSH credentials
+        if: always()
+        run: rm -f ~/.ssh/deploy_key ~/.ssh/deploy_key.pub ~/.ssh/deploy_config
