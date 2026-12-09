@@ -15,6 +15,8 @@ import { connection } from "next/server";
 import type { Banner } from "@/lib/types/catalog";
 import { HomeProductCard as ProductCard } from "@/components/home/HomeProductCard";
 import { getNewArrivals } from "@/lib/api/products";
+import { ApiError } from "@/lib/api/client";
+import { NotAvailableYet } from "@/components/common/NotAvailableYet";
 
 /**
  * Home page (10 sections): hero · trust ribbon · find your diamond (shape/size/budget) ·
@@ -131,7 +133,42 @@ export default function HomePage() {
 /** Newest diamonds from the live catalogue (streams in, so the page never waits for the API). */
 async function NewArrivals() {
   await connection();
-  const newest = await getNewArrivals(4);
+  let newest: Awaited<ReturnType<typeof getNewArrivals>>;
+  try {
+    newest = await getNewArrivals(4);
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "NOT_AVAILABLE") {
+      return (
+        <NotAvailableYet title="New arrivals aren’t available yet" className="mt-6">
+          The diamond catalogue is temporarily unavailable. Browse our collections or contact us for assistance.
+        </NotAvailableYet>
+      );
+    }
+
+    console.warn("Could not load homepage new arrivals.", error);
+    return (
+      <div role="status" className="mt-6 border border-line bg-stone p-6 text-sm leading-6 text-slate">
+        New arrivals could not be loaded right now. Please try again or{" "}
+        <Link href="/diamonds" className="font-medium text-ink underline underline-offset-4">
+          browse all diamonds
+        </Link>
+        .
+      </div>
+    );
+  }
+
+  if (newest.length === 0) {
+    return (
+      <p role="status" className="mt-6 text-sm leading-6 text-slate">
+        No new arrivals are available at the moment.{" "}
+        <Link href="/diamonds" className="font-medium text-ink underline underline-offset-4">
+          Browse all diamonds
+        </Link>
+        .
+      </p>
+    );
+  }
+
   return (
     <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {newest.map((p, i) => (

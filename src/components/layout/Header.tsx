@@ -48,6 +48,9 @@ export function Header() {
           <Link href="/about" className="text-sm font-medium uppercase tracking-widest text-ink hover:text-loupe transition-colors">
             Our Story
           </Link>
+          <Link href="/pages/sell-diamonds" className="text-sm font-medium uppercase tracking-widest text-ink hover:text-loupe transition-colors">
+            Sell Diamonds
+          </Link>
         </nav>
 
         {/* Left: Mobile Menu Toggle (Mobile) */}
@@ -133,6 +136,7 @@ export function Header() {
               <Link href="/diamonds/lab-grown" onClick={() => setMobileMenuOpen(false)} className="py-1 pl-3 text-xs font-medium uppercase tracking-widest text-slate hover:text-ink">Lab-Grown Diamonds</Link>
               <Link href="/education" onClick={() => setMobileMenuOpen(false)} className="py-1 text-sm font-medium uppercase tracking-widest text-ink">Education</Link>
               <Link href="/about" onClick={() => setMobileMenuOpen(false)} className="py-1 text-sm font-medium uppercase tracking-widest text-ink">Our Story</Link>
+              <Link href="/pages/sell-diamonds" onClick={() => setMobileMenuOpen(false)} className="py-1 text-sm font-medium uppercase tracking-widest text-ink">Sell Diamonds</Link>
               <div className="h-px w-full bg-line my-1" />
               <div className="py-1">
                 <MarketSelector />
