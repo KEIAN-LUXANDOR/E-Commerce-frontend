@@ -18,11 +18,13 @@ import {
   type MarketCountry,
   type MarketCountryCode,
 } from "@/lib/market/countries";
+import { GEO_COOKIE_NAME } from "@/lib/market/geo";
 
 interface MarketContextValue {
   countryCode: MarketCountryCode;
   country: MarketCountry;
   currency: typeof MARKET_CURRENCY;
+  source: MarketSource;
   hydrated: boolean;
   setCountryCode: (countryCode: string) => void;
 }
@@ -30,25 +32,39 @@ interface MarketContextValue {
 const MarketContext = createContext<MarketContextValue | null>(null);
 const MARKET_CHANGE_EVENT = "keian-market-change";
 
-function readMarketCookie(): MarketCountryCode {
-  if (typeof document === "undefined") return DEFAULT_MARKET_COUNTRY_CODE;
+export type MarketSource = "saved" | "detected" | "default";
 
-  const prefix = `${MARKET_COOKIE_NAME}=`;
+function isMarketSource(value: string | undefined): value is MarketSource {
+  return value === "saved" || value === "detected" || value === "default";
+}
+
+function readCookie(name: string): string | null {
+  const prefix = `${name}=`;
   const entry = document.cookie
     .split(";")
     .map((item) => item.trim())
     .find((item) => item.startsWith(prefix));
 
-  if (!entry) return DEFAULT_MARKET_COUNTRY_CODE;
+  if (!entry) return null;
 
   try {
-    const savedCountry = decodeURIComponent(entry.slice(prefix.length)).toUpperCase();
-    return isMarketCountryCode(savedCountry)
-      ? savedCountry as MarketCountryCode
-      : DEFAULT_MARKET_COUNTRY_CODE;
+    return decodeURIComponent(entry.slice(prefix.length)).toUpperCase();
   } catch {
-    return DEFAULT_MARKET_COUNTRY_CODE;
+    return null;
   }
+}
+
+export function resolveMarketSnapshot(saved: string | null, detected: string | null): string {
+  const savedCountry = saved?.toUpperCase();
+  if (savedCountry && isMarketCountryCode(savedCountry)) return `${savedCountry}:saved`;
+  const detectedCountry = detected?.toUpperCase();
+  if (detectedCountry && isMarketCountryCode(detectedCountry)) return `${detectedCountry}:detected`;
+  return `${DEFAULT_MARKET_COUNTRY_CODE}:default`;
+}
+
+function readMarketSnapshot(): string {
+  if (typeof document === "undefined") return `${DEFAULT_MARKET_COUNTRY_CODE}:default`;
+  return resolveMarketSnapshot(readCookie(MARKET_COOKIE_NAME), readCookie(GEO_COOKIE_NAME));
 }
 
 function subscribeToMarket(callback: () => void): () => void {
@@ -85,12 +101,17 @@ function writeMarketCookie(countryCode: string): void {
 
 export function MarketProvider({ children }: { children: ReactNode }) {
   // useSyncExternalStore keeps the server snapshot deterministic, then reads
-  // the saved cookie after hydration without synchronously setting state in an effect.
-  const countryCode = useSyncExternalStore(
+  // market cookies after hydration without synchronously setting state in an effect.
+  const snapshot = useSyncExternalStore(
     subscribeToMarket,
-    readMarketCookie,
-    getServerMarketSnapshot,
+    readMarketSnapshot,
+    () => `${getServerMarketSnapshot()}:default`,
   );
+  const [rawCountryCode = "", rawSource] = snapshot.split(":");
+  const countryCode = isMarketCountryCode(rawCountryCode)
+    ? rawCountryCode
+    : DEFAULT_MARKET_COUNTRY_CODE;
+  const source = isMarketSource(rawSource) ? rawSource : "default";
   const hydrated = useSyncExternalStore(
     subscribeToHydration,
     getClientHydrationSnapshot,
@@ -109,9 +130,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     countryCode,
     country: getMarketCountry(countryCode),
     currency: MARKET_CURRENCY,
+    source,
     hydrated,
     setCountryCode,
-  }), [countryCode, hydrated, setCountryCode]);
+  }), [countryCode, source, hydrated, setCountryCode]);
 
   return <MarketContext.Provider value={value}>{children}</MarketContext.Provider>;
 }

@@ -15,13 +15,14 @@ export function MarketSelector({
   className = "",
   labelClassName = "text-slate",
 }: MarketSelectorProps) {
-  const { countryCode, country, currency, setCountryCode } = useMarket();
+  const { countryCode, country, currency, source, setCountryCode } = useMarket();
 
   return (
     <div className={`${compact ? "inline-flex" : "flex w-full flex-col gap-2"} ${className}`}>
       {!compact && (
         <span className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${labelClassName}`}>
           Shopping region · prices in USD
+          {source === "detected" && <span className="normal-case tracking-normal"> · suggested from your location</span>}
         </span>
       )}
 
