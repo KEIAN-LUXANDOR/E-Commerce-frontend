@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getServerApiBase } from "@/lib/api/config";
 import { isMarketCountryCode, MARKET_COOKIE_NAME } from "@/lib/market/countries";
 import {
   CLIENT_IP_HEADER,
@@ -83,9 +84,8 @@ async function protectRoutes(request: NextRequest) {
     }
 
     if (process.env.NEXT_PUBLIC_USE_MOCK_API === "false") {
-      const apiBase = (process.env.API_URL ?? "http://localhost:8080").replace(/\/+$/, "");
       try {
-        const res = await fetch(`${apiBase}/api/v1/auth/me`, {
+        const res = await fetch(`${getServerApiBase()}/auth/me`, {
           headers: { cookie: request.headers.get("cookie") ?? "" },
           cache: "no-store",
         });

@@ -62,9 +62,13 @@ jobs:
             exit 1
           fi
           printf '%s\n' "$ENV_PRODUCTION" |
-            awk '/^[[:space:]]*(API_URL|NEXT_PUBLIC_USE_MOCK_API|NEXT_PUBLIC_SITE_URL|NEXT_PUBLIC_WHATSAPP_NUMBER)[[:space:]]*=/ { print }' \
+            awk '/^[[:space:]]*(API_INTERNAL_URL|API_URL|NEXT_PUBLIC_USE_MOCK_API|NEXT_PUBLIC_SITE_URL|NEXT_PUBLIC_WHATSAPP_NUMBER)[[:space:]]*=/ { print }' \
               > .env.production
-          for name in API_URL NEXT_PUBLIC_USE_MOCK_API NEXT_PUBLIC_SITE_URL; do
+          if ! grep -Eq '^[[:space:]]*API_INTERNAL_URL[[:space:]]*=[^[:space:]]+' .env.production; then
+            echo "The production environment must set API_INTERNAL_URL to the backend service origin." >&2
+            exit 1
+          fi
+          for name in NEXT_PUBLIC_USE_MOCK_API NEXT_PUBLIC_SITE_URL; do
             if ! grep -Eq "^[[:space:]]*${name}[[:space:]]*=" .env.production; then
               echo "The production environment is missing $name." >&2
               exit 1
