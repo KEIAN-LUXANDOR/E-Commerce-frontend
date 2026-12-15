@@ -10,6 +10,7 @@ import { CookieNotice } from "@/components/layout/CookieNotice";
 import { ShopSync } from "@/components/layout/ShopSync";
 import { Toaster } from "@/components/ui/Toaster";
 import { MarketProvider } from "@/components/market/MarketProvider";
+import { GoogleTagManager } from "@/components/analytics/GoogleTagManager";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -58,6 +59,7 @@ export default function RootLayout({
     <html lang="en" className="overflow-x-clip">
       <body className="min-h-screen min-h-[100dvh] overflow-x-clip flex flex-col bg-paper text-ink font-sans antialiased selection:bg-loupe/15 selection:text-ink">
         <MarketProvider>
+        <GoogleTagManager />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-ink focus:text-white focus:px-4 focus:py-2 focus:text-xs focus:uppercase focus:tracking-widest"

@@ -5,7 +5,7 @@ import { createLocalStore } from "@/lib/local-store";
 
 const consentStore = createLocalStore<"unset" | "all" | "essential">("ad.cookie-consent.v1", "unset");
 
-/** Read this before loading analytics (GA4 in Phase F5): only load when the value is "all". */
+/** Optional analytics may load only after the visitor grants full cookie consent. */
 export const useCookieConsent = consentStore.useValue;
 
 /** Asks once whether optional analytics cookies are allowed. Essential cookies (session, cart) are always on. */
