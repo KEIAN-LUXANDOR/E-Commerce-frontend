@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type Props = PageProps<"/verify-email">;
+type Props = PageProps<"/[locale]/verify-email">;
 
 export default function VerifyEmailPage({ searchParams }: Props) {
   return (

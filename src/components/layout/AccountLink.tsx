@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { User } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { sessionStore } from "@/lib/session";
 
 export function AccountLink({ mobile = false }: { mobile?: boolean }) {
+  const t = useTranslations("Navigation");
   const session = sessionStore.useSession();
   const isAuthenticated = session.status === "authenticated";
-  const label = isAuthenticated ? "My account" : "Sign in";
+  const label = isAuthenticated ? t("myAccount") : t("signIn");
 
   return (
     <Link

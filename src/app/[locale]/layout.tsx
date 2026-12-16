@@ -11,6 +11,10 @@ import { ShopSync } from "@/components/layout/ShopSync";
 import { Toaster } from "@/components/ui/Toaster";
 import { MarketProvider } from "@/components/market/MarketProvider";
 import { GoogleTagManager } from "@/components/analytics/GoogleTagManager";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { routing } from "@/i18n/routing";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -50,21 +54,35 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
+
+export default async function RootLayout({
   children,
+  params,
 }: Readonly<{
   children: React.ReactNode;
+  params: Promise<{ locale: string }>;
 }>) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+
+  setRequestLocale(locale);
+  const messages = await getMessages();
+  const t = await getTranslations("Navigation");
+
   return (
-    <html lang="en" className="overflow-x-clip">
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className="overflow-x-clip">
       <body className="min-h-screen min-h-[100dvh] overflow-x-clip flex flex-col bg-paper text-ink font-sans antialiased selection:bg-loupe/15 selection:text-ink">
+        <NextIntlClientProvider messages={messages}>
         <MarketProvider>
         <GoogleTagManager />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-ink focus:text-white focus:px-4 focus:py-2 focus:text-xs focus:uppercase focus:tracking-widest"
         >
-          Skip to content
+          {t("skipToContent")}
         </a>
         <ShopSync />
         <Header />
@@ -77,6 +95,7 @@ export default function RootLayout({
         <CookieNotice />
         <Toaster />
         </MarketProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

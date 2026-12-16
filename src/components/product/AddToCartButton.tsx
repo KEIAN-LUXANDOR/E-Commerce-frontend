@@ -11,9 +11,17 @@ import { cn } from "@/lib/utils";
 interface AddToCartButtonProps {
   product: Product;
   compact?: boolean;
+  labels?: {
+    unavailable: string;
+    soldOut: string;
+    addToCart: string;
+    openCart: string;
+    adding: string;
+    inYourCart: string;
+  };
 }
 
-export function AddToCartButton({ product, compact = false }: AddToCartButtonProps) {
+export function AddToCartButton({ product, compact = false, labels }: AddToCartButtonProps) {
   const [pending, setPending] = useState(false);
   const cart = useCart();
   const variant = mainVariant(product);
@@ -45,14 +53,14 @@ export function AddToCartButton({ product, compact = false }: AddToCartButtonPro
       <button
         type="button"
         disabled
-        aria-label="Product currently unavailable"
+        aria-label={labels?.unavailable ?? "Product currently unavailable"}
         className={cn(
           "btn w-full min-h-12 justify-center text-xs uppercase tracking-widest",
           compact ? "h-9 min-h-9 w-9 px-2 text-[11px]" : "w-full",
           "border border-line bg-surface text-slate opacity-70",
         )}
       >
-        Sold out
+        {labels?.soldOut ?? "Sold out"}
       </button>
     );
   }
@@ -69,7 +77,7 @@ export function AddToCartButton({ product, compact = false }: AddToCartButtonPro
             : "border-transparent bg-ink text-white hover:bg-loupe-deep",
           pending && "opacity-50 cursor-not-allowed"
         )}
-        aria-label={inCart ? "In your cart" : "Add to cart"}
+        aria-label={inCart ? labels?.openCart ?? "In your cart" : labels?.addToCart ?? "Add to cart"}
       >
         {pending ? (
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -97,15 +105,15 @@ export function AddToCartButton({ product, compact = false }: AddToCartButtonPro
       {pending ? (
         <>
           <Loader2 className="h-4 w-4 animate-spin" />
-          <span>Adding...</span>
+          <span>{labels?.adding ?? "Adding..."}</span>
         </>
       ) : inCart ? (
         <>
           <Check className="h-4 w-4" />
-          <span>In Your Cart</span>
+          <span>{labels?.inYourCart ?? "In Your Cart"}</span>
         </>
       ) : (
-        <span>Add to Cart</span>
+        <span>{labels?.addToCart ?? "Add to Cart"}</span>
       )}
     </button>
   );

@@ -7,13 +7,15 @@ import { AddToCartButton } from "@/components/product/AddToCartButton";
 import { compareAtPaise, gradeLine, mainVariant, productHref, productShape, shortTitle } from "@/lib/catalog/product";
 import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types/product";
+import { getTranslations } from "next-intl/server";
 
 interface ProductCardProps {
   product: Product;
   compact?: boolean;
 }
 
-export function HomeProductCard({ product, compact = false }: ProductCardProps) {
+export async function HomeProductCard({ product, compact = false }: ProductCardProps) {
+  const t = await getTranslations("HomePage");
   const variant = mainVariant(product);
   const image = product.images[0];
   const title = shortTitle(product);
@@ -24,9 +26,16 @@ export function HomeProductCard({ product, compact = false }: ProductCardProps) 
   return (
     <article className="home-squircle-sm group relative flex flex-col overflow-hidden border border-line bg-surface transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-ink/40 hover:shadow-[0_16px_36px_-20px_rgba(43,45,49,0.28)]">
       <div className="absolute top-2 right-2 z-10">
-        <SaveButton productId={product.id} />
+        <SaveButton
+          productId={product.id}
+          labels={{
+            save: t("saveToWishlist"),
+            remove: t("removeFromWishlist"),
+            saved: t("savedToWishlist"),
+          }}
+        />
       </div>
-      <Link href={href} className="relative block aspect-square overflow-hidden bg-platinum" aria-label={`View ${title}`}>
+      <Link href={href} className="relative block aspect-square overflow-hidden bg-platinum" aria-label={t("viewProduct", { title })}>
         {image ? (
           <Image
             src={image.url}
@@ -51,14 +60,24 @@ export function HomeProductCard({ product, compact = false }: ProductCardProps) 
         </p>
         <div className="mt-auto space-y-3">
           <span className="text-sm font-medium text-ink">
-            {variant ? formatPrice(variant.pricePaise) : "Price on request"}
+            {variant ? formatPrice(variant.pricePaise) : t("priceOnRequest")}
             {crossedOutPrice !== null && (
               <span className="ml-2 text-xs font-normal text-slate line-through">
                 {formatPrice(crossedOutPrice)}
               </span>
             )}
           </span>
-          <AddToCartButton product={product} />
+          <AddToCartButton
+            product={product}
+            labels={{
+              unavailable: t("productUnavailable"),
+              soldOut: t("soldOut"),
+              addToCart: t("addToCart"),
+              openCart: t("openCart"),
+              adding: t("addingToCart"),
+              inYourCart: t("inYourCart"),
+            }}
+          />
         </div>
       </div>
     </article>

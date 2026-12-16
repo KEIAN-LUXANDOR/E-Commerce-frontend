@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default async function CheckoutSuccessPage({
   searchParams,
-}: Pick<PageProps<"/checkout/success">, "searchParams">) {
+}: Pick<PageProps<"/[locale]/checkout/success">, "searchParams">) {
   return (
     <Suspense fallback={<main className="page py-12"><p role="status" className="text-sm text-slate">Loading order confirmation...</p></main>}>
       <CheckoutStatus searchParams={searchParams} />
@@ -21,7 +21,7 @@ export default async function CheckoutSuccessPage({
 
 async function CheckoutStatus({
   searchParams,
-}: Pick<PageProps<"/checkout/success">, "searchParams">) {
+}: Pick<PageProps<"/[locale]/checkout/success">, "searchParams">) {
   const params = await searchParams;
   const orderNumber = Array.isArray(params.order) ? params.order[0] : params.order;
 

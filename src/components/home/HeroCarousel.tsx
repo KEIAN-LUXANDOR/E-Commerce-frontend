@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Spotlight } from "@/components/ui/spotlight";
 import type { Banner } from "@/lib/types/catalog";
 
@@ -20,22 +21,22 @@ const HERO_VISUALS = [
   {
     src: "/hero/loose-stone.mp4",
     poster: "/hero/loose-stone.webp",
-    label: "The loose stone",
-    caption: "Every cut has its own character.",
+    labelKey: "film1Label",
+    captionKey: "film1Caption",
     position: "center 80%",
   },
   {
     src: "/hero/solitaire.mp4",
     poster: "/hero/solitaire.webp",
-    label: "The solitaire",
-    caption: "Made to feel like it was always yours.",
+    labelKey: "film2Label",
+    captionKey: "film2Caption",
     position: "center 50%",
   },
   {
     src: "/hero/under-the-loupe.mp4",
     poster: "/hero/under-the-loupe.webp",
-    label: "Under the loupe",
-    caption: "Step cuts reward a closer look.",
+    labelKey: "film3Label",
+    captionKey: "film3Caption",
     position: "center 50%",
   },
 ] as const;
@@ -146,6 +147,7 @@ const HeroFilm = memo(function HeroFilm({
 });
 
 export function HeroCarousel({ banners }: { banners: Banner[] }) {
+  const t = useTranslations("HomePage");
   const [index, setIndex] = useState(0);
   const count = banners.length;
 
@@ -163,7 +165,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Featured diamond collections"
+      aria-label={t("carouselLabel")}
       className="relative isolate overflow-hidden border-b border-line bg-sand font-sans"
     >
       <Spotlight
@@ -179,17 +181,17 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
               key={banner.id}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${activeIndex + 1} of ${count}`}
+              aria-label={t("slidePosition", { current: activeIndex + 1, total: count })}
               className="animate-fade-up"
             >
               <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-anchor">
                   <span className="size-1.5 rounded-full bg-bronze" aria-hidden="true" />
-                  Keian Luxandor · Diamond atelier
+                  {t("heroBrand")}
                 </span>
                 <span className="hidden h-3.5 w-px bg-line-dark sm:block" aria-hidden="true" />
                 <span className="text-[10px] uppercase tracking-[0.16em] text-slate">
-                  GIA &amp; IGI certified
+                  {t("heroCertification")}
                 </span>
               </div>
 
@@ -213,7 +215,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
                   href="/education/shapes"
                   className="group inline-flex items-center gap-2 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-ink/75 transition-colors hover:text-brand-anchor"
                 >
-                  Find your shape
+                  {t("findYourShape")}
                   <ArrowRight
                     className="size-3.5 transition-transform group-hover:translate-x-1"
                     strokeWidth={1.6}
@@ -223,9 +225,9 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
               </div>
 
               <div className="mt-8 flex items-center gap-2 text-[10px] uppercase tracking-[0.13em] text-slate">
-                <span className="font-medium text-ink/75">Natural &amp; lab-grown</span>
+                <span className="font-medium text-ink/75">{t("naturalAndLabGrown")}</span>
                 <span className="size-1 rounded-full bg-bronze/70" aria-hidden="true" />
-                <span>Selected with care</span>
+                <span>{t("selectedWithCare")}</span>
               </div>
             </div>
           </div>
@@ -236,12 +238,12 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
                 type="button"
                 onClick={() => go(-1)}
                 className={NAV_BUTTON_CLASS}
-                aria-label="Previous featured collection"
+                aria-label={t("previousCollection")}
               >
                 <ChevronLeft className="size-4" strokeWidth={1.6} aria-hidden="true" />
               </button>
 
-              <ol className="flex items-center gap-1.5" aria-label="Choose a featured collection">
+              <ol className="flex items-center gap-1.5" aria-label={t("chooseCollection")}>
                 {banners.map((item, itemIndex) => {
                   const isActive = itemIndex === activeIndex;
                   return (
@@ -249,7 +251,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
                       <button
                         type="button"
                         onClick={() => setIndex(itemIndex)}
-                        aria-label={`Show collection ${itemIndex + 1}: ${item.title}`}
+                        aria-label={t("showCollection", { current: itemIndex + 1, title: item.title })}
                         aria-current={isActive ? "true" : undefined}
                         className="group flex h-6 min-w-6 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-anchor/35 focus-visible:ring-offset-2"
                       >
@@ -277,7 +279,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
                 type="button"
                 onClick={() => go(1)}
                 className={NAV_BUTTON_CLASS}
-                aria-label="Next featured collection"
+                aria-label={t("nextCollection")}
               >
                 <ChevronRight className="size-4" strokeWidth={1.6} aria-hidden="true" />
               </button>
@@ -300,10 +302,10 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
 
               <figcaption className="absolute inset-x-0 bottom-0 px-7 pb-7 pt-20 text-white sm:px-9 sm:pb-9">
                 <span className="mb-2 block text-[9px] font-medium uppercase tracking-[0.2em] text-white/70">
-                  {visual.label}
+                  {t(visual.labelKey)}
                 </span>
                 <p className="max-w-[18ch] font-sans text-[1.6rem] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-[1.95rem]">
-                  {visual.caption}
+                  {t(visual.captionKey)}
                 </p>
               </figcaption>
             </div>

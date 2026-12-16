@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   Sparkles,
   ShieldCheck,
@@ -263,6 +264,8 @@ export function OriginCompare({
   naturalHref?: string;
   labHref?: string;
 }) {
+  const t = useTranslations("HomePage");
+
   return (
     <section className="w-full bg-sand border-b border-line py-16 lg:py-20" id="origin">
       <div className="max-w-7xl mx-auto px-6 lg:px-12">
@@ -273,16 +276,15 @@ export function OriginCompare({
             <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full border border-[var(--color-line-dark)] opacity-20 pointer-events-none" />
             <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full border border-bronze opacity-10 pointer-events-none" />
             <div>
-              <span className="section-eyebrow mb-3">Geological origin</span>
+              <span className="section-eyebrow mb-3">{t("origin.naturalEyebrow")}</span>
               <h3 className="font-serif text-[30px] sm:text-[34px] text-ink font-normal mb-4">
-                Natural <span className="italic font-normal">diamonds</span>
+                {t("origin.naturalTitle")}
               </h3>
               <p className="text-[16px] text-slate leading-[1.65] max-w-md">
-                Formed over billions of years deep within the earth. Graded by GIA with microscopic
-                laser inscriptions on every girdle.
+                {t("origin.naturalDescription")}
               </p>
               <ul className="mt-5 space-y-2">
-                {["GIA Certified", "Laser inscribed girdle", "Kimberley Process conflict-free"].map((item) => (
+                {[t("origin.naturalBenefit1"), t("origin.naturalBenefit2"), t("origin.naturalBenefit3")].map((item) => (
                   <li key={item} className="flex items-center gap-2 text-[13px] text-slate">
                     <span className="size-1.5 rounded-full bg-bronze shrink-0" />
                     {item}
@@ -295,7 +297,7 @@ export function OriginCompare({
                 href={naturalHref}
                 className="inline-flex items-center gap-2 text-[13.5px] font-medium tracking-[0.14em] uppercase text-ink hover:text-bronze transition-colors group/link"
               >
-                Shop Natural
+                {t("origin.shopNatural")}
                 <ArrowRight className="size-3.5 transition-transform group-hover/link:translate-x-0.5" />
               </Link>
             </div>
@@ -307,16 +309,15 @@ export function OriginCompare({
             <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full border border-bronze/20 pointer-events-none" />
             <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full border border-bronze/20 pointer-events-none" />
             <div>
-              <span className="editorial-eyebrow mb-3">Modern science</span>
+              <span className="editorial-eyebrow mb-3">{t("origin.labEyebrow")}</span>
               <h3 className="font-serif text-[30px] sm:text-[34px] text-ink font-normal mb-4">
-                Lab-grown <span className="italic font-normal text-bronze">diamonds</span>
+                {t("origin.labTitle")}
               </h3>
               <p className="text-[16px] text-ink-secondary leading-[1.65] max-w-md">
-                Grown in a laboratory, the same pure carbon crystal. Graded by IGI with certified
-                growth disclosures and identical optical properties.
+                {t("origin.labDescription")}
               </p>
               <ul className="mt-5 space-y-2">
-                {["IGI Certified", "Identical optical fire", "Up to 70% better value"].map((item) => (
+                {[t("origin.labBenefit1"), t("origin.labBenefit2"), t("origin.labBenefit3")].map((item) => (
                   <li key={item} className="flex items-center gap-2 text-[13px] text-ink-secondary">
                     <span className="size-1.5 rounded-full bg-bronze shrink-0" />
                     {item}
@@ -329,7 +330,7 @@ export function OriginCompare({
                 href={labHref}
                 className="inline-flex items-center gap-2 text-[13.5px] font-medium tracking-[0.14em] uppercase text-bronze hover:text-bronze transition-colors group/link"
               >
-                Shop Lab-Grown
+                {t("origin.shopLab")}
                 <ArrowRight className="size-3.5 transition-transform group-hover/link:translate-x-0.5" />
               </Link>
             </div>
@@ -341,7 +342,7 @@ export function OriginCompare({
             href="/education/natural-vs-lab"
             className="text-[14px] text-ink hover:text-bronze transition-colors inline-flex items-center gap-1.5 font-normal group"
           >
-            What&apos;s the difference?
+            {t("origin.difference")}
             <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
@@ -430,34 +431,28 @@ export function ChooseBySize() {
 /* ─────────────────────────────────────────────────────────────
    HOW IT WORKS — numbered steps with silver-blue accents
    ───────────────────────────────────────────────────────────── */
-const FOUR_CS = [
-  { title: "Carat", text: "The weight of the diamond, not its size on the hand.", href: "/education/4cs#carat" },
-  { title: "Colour", text: "From D (icy white) to M (a soft warm tint).", href: "/education/4cs#colour" },
-  { title: "Clarity", text: "How few tiny natural marks it has. VS2 and better look clean.", href: "/education/4cs#clarity" },
-  { title: "Cut", text: "How well it returns light. This is where sparkle comes from.", href: "/education/4cs#cut" },
-];
-
 export function HowItWorks() {
+  const t = useTranslations("HomePage");
   const steps = [
     {
       number: "01",
-      title: "Choose your diamond",
-      text: "Browse natural or lab-grown stones filtered by shape, carat, colour, and clarity.",
+      title: t("how.step1Title"),
+      text: t("how.step1Text"),
     },
     {
       number: "02",
-      title: "We inspect it",
-      text: "Our gemologists verify the stone against its GIA or IGI certificate and girdle inscription before dispatch.",
+      title: t("how.step2Title"),
+      text: t("how.step2Text"),
     },
     {
       number: "03",
-      title: "Domestic delivery",
-      text: "Domestic orders are shipped with tracking and signed delivery. International destinations are confirmed individually by our concierge.",
+      title: t("how.step3Title"),
+      text: t("how.step3Text"),
     },
     {
       number: "04",
-      title: "30 days to decide",
-      text: "Examine the stone in person with absolute peace of mind, backed by our simple 30-day return policy.",
+      title: t("how.step4Title"),
+      text: t("how.step4Text"),
     },
   ];
 
@@ -470,11 +465,11 @@ export function HowItWorks() {
       <div className="max-w-7xl mx-auto px-6 lg:px-12">
         <div className="text-center max-w-xl mx-auto mb-14 animate-fade-up">
           <span className="section-eyebrow mb-3 text-bronze">
-            Purchase process
+            {t("how.eyebrow")}
           </span>
 
           <h2 className="font-serif text-[32px] sm:text-[38px] text-ink font-normal">
-            How it <span className="italic font-normal">works</span>
+            {t("how.title")}
           </h2>
         </div>
 
@@ -504,24 +499,24 @@ export function HowItWorks() {
         <div className="mt-14 rounded-3xl border border-bronze/20 bg-white/50 p-6 sm:p-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <span className="section-eyebrow mb-2 text-bronze">Buying guide</span>
+              <span className="section-eyebrow mb-2 text-bronze">{t("how.guideEyebrow")}</span>
               <h3 className="font-serif text-[26px] font-normal text-ink">
-                The 4 Cs, <span className="italic">simply</span>
+                {t("how.guideTitle")}
               </h3>
             </div>
             <Link href="/education/4cs" className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-secondary hover:text-bronze">
-              Read the guide <ArrowRight className="size-3.5" />
+              {t("how.readGuide")} <ArrowRight className="size-3.5" />
             </Link>
           </div>
           <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {FOUR_CS.map((c) => (
+            {(["carat", "colour", "clarity", "cut"] as const).map((key) => (
               <Link
-                key={c.title}
-                href={c.href}
+                key={key}
+                href={`/education/4cs#${key}`}
                 className="group rounded-2xl border border-bronze/20 p-5 transition-colors hover:border-bronze/50 hover:bg-white/70"
               >
-                <span className="block font-serif text-[20px] text-ink">{c.title}</span>
-                <span className="mt-1.5 block text-[14px] leading-relaxed text-ink-secondary">{c.text}</span>
+                <span className="block font-serif text-[20px] text-ink">{t(`how.${key}Title`)}</span>
+                <span className="mt-1.5 block text-[14px] leading-relaxed text-ink-secondary">{t(`how.${key}Text`)}</span>
               </Link>
             ))}
           </div>
@@ -651,30 +646,31 @@ export function GradesMadeSimple() {
    HOME FAQ — collapsible details with navy left accent
    ───────────────────────────────────────────────────────────── */
 export function HomeFAQ() {
+  const t = useTranslations("HomePage");
   const faqs = [
     {
-      q: "Are all diamonds certified by independent laboratories?",
-      a: "Yes. Every natural diamond is accompanied by its official grading report from the Gemological Institute of America (GIA), and every lab-grown diamond is graded by the International Gemological Institute (IGI). Each stone bears a microscopic laser inscription on its girdle matching the certificate number.",
+      q: t("faq.q1"),
+      a: t("faq.a1"),
     },
     {
-      q: "What is the difference between natural and lab-grown diamonds?",
-      a: "Both are physically, chemically, and optically identical pure crystallised carbon with a Mohs hardness of 10 and identical refractive properties. Natural diamonds formed in the earth over billions of years, while lab-grown diamonds are crystallised in specialised laboratories over several weeks.",
+      q: t("faq.q2"),
+      a: t("faq.a2"),
     },
     {
-      q: "How do domestic and international deliveries work?",
-      a: "Domestic delivery is complimentary across India. International delivery is arranged by request after destination eligibility, insured shipping and applicable import charges are confirmed.",
+      q: t("faq.q3"),
+      a: t("faq.a3"),
     },
     {
-      q: "What is your 30-day return policy?",
-      a: "You have 30 days from receipt of your loose diamond to examine it in person. If you choose to return it, the stone must be in its original undamaged condition with its security seal intact and accompanying laboratory certificate.",
+      q: t("faq.q4"),
+      a: t("faq.a4"),
     },
     {
-      q: "Can I inspect the diamond via 40x video before dispatch?",
-      a: "Yes. Every certified diamond in our collection can be viewed in 40x ultra-high-definition video with a certified gemologist over WhatsApp or scheduled video consultation before dispatch.",
+      q: t("faq.q5"),
+      a: t("faq.a5"),
     },
     {
-      q: "How are your diamond prices calculated?",
-      a: "Each price is set per diamond from its grades and certificate, and is the same online and in our showroom.",
+      q: t("faq.q6"),
+      a: t("faq.a6"),
     },
   ];
 
@@ -682,9 +678,9 @@ export function HomeFAQ() {
     <section className="w-full bg-sand border-b border-line py-16 lg:py-20" id="faq">
       <div className="max-w-4xl mx-auto px-6 lg:px-12">
         <div className="text-center mb-12 animate-fade-up">
-          <span className="section-eyebrow mb-3">Questions &amp; answers</span>
+          <span className="section-eyebrow mb-3">{t("faq.eyebrow")}</span>
           <h2 className="font-serif text-[32px] sm:text-[38px] text-ink font-normal">
-            Frequently <span className="italic font-normal">asked</span>
+            {t("faq.title")}
           </h2>
         </div>
 
@@ -712,7 +708,7 @@ export function HomeFAQ() {
             href="/faq"
             className="inline-flex items-center gap-2 text-[13px] uppercase tracking-[0.14em] font-medium text-ink hover:text-[var(--brand-accent)] transition-colors group"
           >
-            View all FAQs
+            {t("faq.viewAll")}
             <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
@@ -959,29 +955,27 @@ export function Journey() {
    CLIENT REVIEWS — dark navy background, silver-blue quote marks
    ───────────────────────────────────────────────────────────── */
 export function ClientReviews() {
+  const t = useTranslations("HomePage");
   const reviews = [
     {
       name: "Rohan & Meera M.",
       city: "Mumbai",
       diamond: "1.52 ct Round · E · VVS2 · GIA",
-      quote:
-        "We were nervous buying a diamond online without seeing it first. The team sent a 40x video loupe clip matching the GIA laser number. It arrived in an armoured box within 48 hours. Absolutely stunning fire.",
+      quote: t("reviews.quote1"),
       rating: 5,
     },
     {
       name: "Aditya S.",
       city: "Bengaluru",
       diamond: "2.05 ct Emerald Cut · F · VS1 · IGI",
-      quote:
-        "The step-cut lines on this stone are immaculate. Price was almost 40% below retail jewellers in Indiranagar for the exact same IGI certificate. Highly recommend talking to their gemologist on WhatsApp.",
+      quote: t("reviews.quote2"),
       rating: 5,
     },
     {
       name: "Pooja V.",
       city: "New Delhi",
       diamond: "1.20 ct Oval · D · VVS1 · GIA",
-      quote:
-        "The oval ratio is slender and elongated without any bowtie shadow. The certification arrived sealed with the original GIA document. Incredible transparency and concierge support.",
+      quote: t("reviews.quote3"),
       rating: 5,
     },
   ];
@@ -991,12 +985,12 @@ export function ClientReviews() {
       <div className="page">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
           <div>
-            <span className="editorial-eyebrow mb-3">Verified clients</span>
+            <span className="editorial-eyebrow mb-3">{t("reviews.eyebrow")}</span>
             <h2 id="reviews" className="text-3xl sm:text-4xl text-ink">
-              Trusted by Discerning Collectors
+              {t("reviews.title")}
             </h2>
             <p className="mt-2 max-w-xl text-ink-secondary text-sm sm:text-base font-sans">
-              Real stories from clients across India who built bespoke engagement rings and collector portfolios with us.
+              {t("reviews.description")}
             </p>
           </div>
           <div className="flex items-center gap-1.5 text-xs text-ink-secondary">
@@ -1006,7 +1000,7 @@ export function ClientReviews() {
               ))}
             </div>
             <span className="font-semibold text-ink ml-1">4.9 / 5.0</span>
-            <span>(350+ diamonds delivered)</span>
+            <span>{t("reviews.deliveredCount")}</span>
           </div>
         </div>
 
@@ -1036,7 +1030,7 @@ export function ClientReviews() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-ink">{r.name}</p>
-                  <p className="text-[11px] text-ink-secondary font-sans">{r.city} · Verified Buyer</p>
+                  <p className="text-[11px] text-ink-secondary font-sans">{r.city} · {t("reviews.verifiedBuyer")}</p>
                 </div>
               </div>
 
@@ -1055,8 +1049,9 @@ export function ClientReviews() {
    GEMOLOGIST CONCIERGE BAND — dark navy with a silver-blue CTA
    ───────────────────────────────────────────────────────────── */
 export function GemologistConciergeBand() {
+  const t = useTranslations("HomePage");
   const waHref = whatsappLink(
-    "Hello Keian Luxandor, I would like expert advice on selecting a diamond from your collection."
+    t("concierge.whatsappMessage")
   );
   const telHref = site.phoneHref;
 
@@ -1070,15 +1065,13 @@ export function GemologistConciergeBand() {
         <div>
           <div className="inline-flex items-center gap-2 bg-white/50 border border-bronze/20 px-3 py-1.5 text-xs text-ink-secondary mb-5 rounded-sm">
             <Headphones className="size-3.5 text-bronze" />
-            <span>Personal Gemologist Assistance</span>
+            <span>{t("concierge.badge")}</span>
           </div>
           <h2 id="concierge" className="text-3xl sm:text-4xl text-ink">
-            Need Expert Guidance Choosing Your Diamond?
+            {t("concierge.title")}
           </h2>
           <p className="mt-3 max-w-lg text-ink-secondary text-sm sm:text-base leading-relaxed font-sans">
-            Every diamond in our collection is loose and held under laboratory condition. Speak directly with our
-            certified graduate gemologist to review 40x magnified videos, compare proportions, and confirm
-            eye-cleanliness before purchase.
+            {t("concierge.description")}
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
             {/* Only render links that have a real destination; an <a> without
@@ -1090,16 +1083,16 @@ export function GemologistConciergeBand() {
                 rel="noopener noreferrer"
                 className="btn btn-bronze rounded-sm px-6"
               >
-                Consult On WhatsApp
+                {t("concierge.whatsapp")}
               </a>
             ) : (
               <Link href="/contact" className="btn btn-bronze rounded-sm px-6">
-                Book a Consultation
+                {t("concierge.book")}
               </Link>
             )}
             {telHref && (
               <a href={telHref} className="btn btn-secondary rounded-sm px-6">
-                Call {site.phone}
+                {t("concierge.call", { phone: site.phone })}
               </a>
             )}
           </div>
@@ -1109,18 +1102,18 @@ export function GemologistConciergeBand() {
           {[
             {
               icon: ShieldCheck,
-              title: "Online and in Surat",
-              text: "Buy online, or see the diamond in person at our showroom by appointment.",
+              title: t("concierge.feature1Title"),
+              text: t("concierge.feature1Text"),
             },
             {
               icon: Truck,
-              title: "Domestic Delivery",
-              text: "Complimentary domestic delivery; international destinations by enquiry.",
+              title: t("concierge.feature2Title"),
+              text: t("concierge.feature2Text"),
             },
             {
               icon: CheckCircle2,
-              title: "30-Day Returns",
-              text: "Return in original tamper seal for 100% refund. Zero restocking fees.",
+              title: t("concierge.feature3Title"),
+              text: t("concierge.feature3Text"),
             },
           ].map((item) => {
             const Icon = item.icon;

@@ -3,6 +3,18 @@
 Next.js storefront using the documented Spring Boot product and category APIs.
 It displays a clear empty state when the catalogue has no records.
 
+## Languages
+
+The storefront supports English, Spanish, French, German and Arabic. On a
+first visit, the browser language is selected when supported; the URL locale
+and saved `NEXT_LOCALE` preference take precedence on later visits. English
+keeps unprefixed URLs; other locales use prefixes such as `/fr`. Admin and API
+routes remain unlocalized. Current translations cover shared navigation,
+cookie choices, and the complete homepage including its catalogue controls,
+new-arrival states, footer, and newsletter form. Product names and descriptions
+returned by the catalogue API, along with copy on other storefront pages, remain
+in the language supplied by their source.
+
 ## Azure Linux VM deployment
 
 The GitHub Actions workflow in

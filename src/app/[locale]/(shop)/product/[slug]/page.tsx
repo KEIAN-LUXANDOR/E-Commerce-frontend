@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "Diamond | Keian Luxandor",
 };
 
-type Props = PageProps<"/product/[slug]">;
+type Props = PageProps<"/[locale]/product/[slug]">;
 
 export default function LegacyProductPage(props: Props) {
   return (

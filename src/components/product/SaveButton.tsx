@@ -8,9 +8,14 @@ export interface SaveButtonProps {
   productId: string;
   variant?: "icon" | "button";
   className?: string;
+  labels?: {
+    save: string;
+    remove: string;
+    saved: string;
+  };
 }
 
-export function SaveButton({ productId, variant = "icon", className }: SaveButtonProps) {
+export function SaveButton({ productId, variant = "icon", className, labels }: SaveButtonProps) {
   const { has, toggle } = useWishlist();
   const isSaved = has(productId);
 
@@ -29,7 +34,7 @@ export function SaveButton({ productId, variant = "icon", className }: SaveButto
         <Heart
           className={cn("h-4 w-4 transition-colors", isSaved ? "fill-ink text-ink" : "text-ink")}
         />
-        <span>{isSaved ? "Saved" : "Save"}</span>
+        <span>{isSaved ? labels?.saved ?? "Saved" : labels?.save ?? "Save"}</span>
       </button>
     );
   }
@@ -45,7 +50,7 @@ export function SaveButton({ productId, variant = "icon", className }: SaveButto
         "flex h-8 w-8 items-center justify-center rounded-full bg-surface/70 hover:bg-surface transition-colors focus:outline-none focus:ring-1 focus:ring-loupe",
         className
       )}
-      aria-label={isSaved ? "Remove from wishlist" : "Save to wishlist"}
+      aria-label={isSaved ? labels?.remove ?? "Remove from wishlist" : labels?.save ?? "Save to wishlist"}
       aria-pressed={isSaved}
     >
       <Heart

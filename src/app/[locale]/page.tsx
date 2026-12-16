@@ -17,23 +17,25 @@ import { HomeProductCard as ProductCard } from "@/components/home/HomeProductCar
 import { getNewArrivals } from "@/lib/api/products";
 import { ApiError } from "@/lib/api/client";
 import { NotAvailableYet } from "@/components/common/NotAvailableYet";
+import { getTranslations } from "next-intl/server";
+import type { Metadata } from "next";
 
 /**
  * Home page (10 sections): hero · trust ribbon · find your diamond (shape/size/budget) ·
  * natural vs lab-grown · new this month · how it works + 4 Cs · editorial banner ·
  * talk to a gemologist · client reviews · FAQ.
  */
-// NOTE: home page content is being redone by hand. Only the data source and links were updated here.
-export default function HomePage() {
+export default async function HomePage() {
+  const t = await getTranslations("HomePage");
   const naturalHref = "/diamonds/natural";
   const labHref = "/diamonds/lab-grown";
 
   const banners: Banner[] = [
     {
       id: "b1",
-      title: "Every Diamond, Certified and Inspected.",
-      text: "Natural diamonds graded by GIA and lab-grown diamonds graded by IGI. Clear grades, honest prices, complimentary delivery in India and international enquiries by request.",
-      ctaLabel: "Shop now",
+      title: t("title"),
+      text: t("description"),
+      ctaLabel: t("browseDiamonds"),
       ctaHref: "/diamonds",
       shape: "ROUND",
       startsAt: "",
@@ -41,9 +43,9 @@ export default function HomePage() {
     },
     {
       id: "b2",
-      title: "Lab-Grown Brilliance, Identical Fire",
-      text: "Chemically, physically, and optically identical to mined diamonds. Certified by IGI and accessible directly at precision atelier pricing.",
-      ctaLabel: "Browse Lab-Grown Diamonds",
+      title: t("labTitle"),
+      text: t("labDescription"),
+      ctaLabel: t("labCta"),
       ctaHref: labHref,
       shape: "OVAL",
       startsAt: "",
@@ -51,9 +53,9 @@ export default function HomePage() {
     },
     {
       id: "b3",
-      title: "Architectural Step Cuts & Radiant Fire",
-      text: "Emerald and Asscher cuts showcase mesmerizing hall-of-mirrors clarity. Every specimen is inspected and guaranteed eye-clean.",
-      ctaLabel: "Discover Emerald Cuts",
+      title: t("cutsTitle"),
+      text: t("cutsDescription"),
+      ctaLabel: t("cutsCta"),
       ctaHref: "/diamonds?shape=emerald",
       shape: "EMERALD",
       startsAt: "",
@@ -87,13 +89,13 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl px-6 lg:px-12">
           <Reveal className="flex items-end justify-between gap-4">
             <div>
-              <span className="section-eyebrow mb-2">Fresh arrivals</span>
+              <span className="section-eyebrow mb-2">{t("arrivalsEyebrow")}</span>
               <h2 id="new" className="font-serif text-[32px] font-normal text-ink sm:text-[38px]">
-                New this <span className="italic">month</span>
+                {t("arrivalsTitle")}
               </h2>
             </div>
             <Link href="/diamonds?sort=newest" className="btn-link">
-              View all
+              {t("viewAll")}
             </Link>
           </Reveal>
           <Suspense fallback={<div className="skeleton mt-6 h-80" />}>
@@ -130,17 +132,32 @@ export default function HomePage() {
   );
 }
 
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("HomePage");
+  return {
+    title: t("metadataTitle"),
+    description: t("metadataDescription"),
+  };
+}
+
 /** Newest diamonds from the live catalogue (streams in, so the page never waits for the API). */
 async function NewArrivals() {
   await connection();
+  const t = await getTranslations("HomePage");
   let newest: Awaited<ReturnType<typeof getNewArrivals>>;
   try {
     newest = await getNewArrivals(4);
   } catch (error) {
     if (error instanceof ApiError && error.code === "NOT_AVAILABLE") {
       return (
-        <NotAvailableYet title="New arrivals aren’t available yet" className="mt-6">
-          The diamond catalogue is temporarily unavailable. Browse our collections or contact us for assistance.
+        <NotAvailableYet
+          title={t("arrivalsUnavailableTitle")}
+          whatsappLabel={t("whatsappUs")}
+          phoneLabel={t("callUs")}
+          contactLabel={t("contactUs")}
+          className="mt-6"
+        >
+          {t("arrivalsUnavailableBody")}
         </NotAvailableYet>
       );
     }
@@ -148,9 +165,9 @@ async function NewArrivals() {
     console.warn("Could not load homepage new arrivals.", error);
     return (
       <div role="status" className="mt-6 border border-line bg-stone p-6 text-sm leading-6 text-slate">
-        New arrivals could not be loaded right now. Please try again or{" "}
+        {t("arrivalsLoadError")}{" "}
         <Link href="/diamonds" className="font-medium text-ink underline underline-offset-4">
-          browse all diamonds
+          {t("browseAllDiamonds")}
         </Link>
         .
       </div>
@@ -160,9 +177,9 @@ async function NewArrivals() {
   if (newest.length === 0) {
     return (
       <p role="status" className="mt-6 text-sm leading-6 text-slate">
-        No new arrivals are available at the moment.{" "}
+        {t("noArrivals")}{" "}
         <Link href="/diamonds" className="font-medium text-ink underline underline-offset-4">
-          Browse all diamonds
+          {t("browseAllDiamonds")}
         </Link>
         .
       </p>

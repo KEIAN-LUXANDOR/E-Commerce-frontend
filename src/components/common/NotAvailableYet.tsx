@@ -11,6 +11,9 @@ export function NotAvailableYet({
   title,
   children,
   whatsappText,
+  whatsappLabel = "WhatsApp us",
+  phoneLabel,
+  contactLabel = "Contact us",
   className,
   compact,
 }: {
@@ -18,6 +21,9 @@ export function NotAvailableYet({
   children?: React.ReactNode;
   /** Pre-filled WhatsApp message */
   whatsappText?: string;
+  whatsappLabel?: string;
+  phoneLabel?: string;
+  contactLabel?: string;
   className?: string;
   compact?: boolean;
 }) {
@@ -30,16 +36,16 @@ export function NotAvailableYet({
       <div className="mt-4 flex flex-wrap gap-2">
         {wa && (
           <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
-            <MessageCircle className="size-4" aria-hidden /> WhatsApp us
+            <MessageCircle className="size-4" aria-hidden /> {whatsappLabel}
           </a>
         )}
         {tel && (
           <a href={tel} className="btn btn-secondary">
-            <Phone className="size-4" aria-hidden /> Call {site.phone}
+            <Phone className="size-4" aria-hidden /> {phoneLabel ?? `Call ${site.phone}`}
           </a>
         )}
         <Link href="/contact" className="btn btn-secondary">
-          Contact us
+          {contactLabel}
         </Link>
       </div>
     </div>

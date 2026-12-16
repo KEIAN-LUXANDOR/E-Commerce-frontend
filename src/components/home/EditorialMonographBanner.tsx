@@ -1,9 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Sparkles, ArrowRight, Microscope } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 
 export function EditorialMonographBanner() {
+  const t = useTranslations("HomePage");
+
   return (
     <section aria-labelledby="monograph-heading" className="border-y border-line bg-sand py-20 lg:py-28 relative overflow-hidden">
       <div className="page relative z-10">
@@ -16,7 +19,7 @@ export function EditorialMonographBanner() {
             >
               <Image
                 src="/editorial/atelier-dossier.jpg"
-                alt="Keian Luxandor editorial photoshoot showcasing loose certified diamonds, evaluation dossier, and brass loupe on warm travertine"
+                alt={t("editorialImageAlt")}
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover transition-transform duration-700 group-hover:scale-105"
@@ -25,8 +28,8 @@ export function EditorialMonographBanner() {
               
               {/* Floating editorial caption pill */}
               <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between text-white/90 text-xs backdrop-blur-md bg-ink/40 p-3 rounded-xl border border-white/15">
-                <span className="font-serif italic tracking-wide">Plate No. 04 · The Solitaire Monograph</span>
-                <span className="font-mono text-[11px] tracking-wider uppercase text-white/70">Surat Showroom</span>
+                <span className="font-serif italic tracking-wide">{t("editorialPlate")}</span>
+                <span className="font-mono text-[11px] tracking-wider uppercase text-white/70">{t("trustShowroom")}</span>
               </div>
             </div>
 
@@ -36,8 +39,8 @@ export function EditorialMonographBanner() {
                 <Microscope className="size-5" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-ink">40x Forensic Video</p>
-                <p className="text-[11px] text-slate">GIA Inscription Confirmed</p>
+                <p className="text-xs font-semibold text-ink">{t("editorialForensicVideo")}</p>
+                <p className="text-[11px] text-slate">{t("editorialInscriptionConfirmed")}</p>
               </div>
             </div>
           </div>
@@ -47,10 +50,10 @@ export function EditorialMonographBanner() {
             <div className="flex items-center gap-2">
               <Badge variant="cert" className="px-3 py-1 text-[11px] shadow-2xs">
                 <Sparkles className="size-3 mr-1 text-loupe" />
-                Special Campaign Issue
+                {t("editorialCampaign")}
               </Badge>
               <span className="text-xs font-mono uppercase tracking-widest text-slate">
-                Volume IV · Autumn Monograph
+                {t("editorialVolume")}
               </span>
             </div>
 
@@ -58,31 +61,31 @@ export function EditorialMonographBanner() {
               id="monograph-heading"
               className="font-serif text-3xl sm:text-5xl lg:text-5xl font-medium tracking-tight text-ink leading-[1.08] text-balance"
             >
-              Beyond The Loupe: <br />
-              <span className="italic font-normal text-slate">The Architecture of Pure Light.</span>
+              {t("editorialTitle")} <br />
+              <span className="italic font-normal text-slate">{t("editorialSubtitle")}</span>
             </h2>
 
             <p className="text-sm sm:text-base text-slate leading-relaxed max-w-xl">
-              Every loose diamond in our collection is individually chosen for optical fire and scintillation. We bypass traditional multi-tiered luxury retail channels to deliver museum-grade GIA and IGI certified solitaires directly to discerning collectors.
+              {t("editorialDescription")}
             </p>
 
             {/* Spec Highlights Grid */}
             <div className="grid grid-cols-3 gap-4 border-y border-line py-5 text-xs">
               <div>
                 <span className="text-[11px] font-mono uppercase tracking-wider text-slate block mb-1">
-                  Optical Cut
+                  {t("editorialOpticalCut")}
                 </span>
                 <span className="font-serif text-base font-medium text-ink">Triple Ideal</span>
               </div>
               <div>
                 <span className="text-[11px] font-mono uppercase tracking-wider text-slate block mb-1">
-                  Clarity Standard
+                  {t("editorialClarity")}
                 </span>
                 <span className="font-serif text-base font-medium text-ink">Eye-Clean VS+</span>
               </div>
               <div>
                 <span className="text-[11px] font-mono uppercase tracking-wider text-slate block mb-1">
-                  Origin Integrity
+                  {t("editorialOrigin")}
                 </span>
                 <span className="font-serif text-base font-medium text-ink">100% Conflict-Free</span>
               </div>
@@ -91,7 +94,7 @@ export function EditorialMonographBanner() {
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link href="/shop">
                 <span className="btn btn-primary rounded-sm px-7 py-3.5">
-                  Explore The Collection
+                  {t("editorialExplore")}
                   <ArrowRight className="size-3.5" />
                 </span>
               </Link>
@@ -99,7 +102,7 @@ export function EditorialMonographBanner() {
                 href="/about"
                 className="inline-flex items-center justify-center rounded-sm border border-line-dark bg-white px-6 py-3 text-xs font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:border-ink"
               >
-                Our Direct Sourcing Story
+                {t("editorialSourcing")}
               </Link>
             </div>
           </div>

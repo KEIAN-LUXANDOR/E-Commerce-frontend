@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
 };
 
-type Props = PageProps<"/forgot-password">;
+type Props = PageProps<"/[locale]/forgot-password">;
 
 export default function ForgotPasswordPage({ searchParams }: Props) {
   return (
