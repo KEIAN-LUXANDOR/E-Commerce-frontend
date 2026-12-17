@@ -4,7 +4,11 @@ import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
-const apiUrl = (process.env.API_URL ?? "http://localhost:8080").replace(/\/+$/, "");
+const apiUrl = (
+  process.env.API_INTERNAL_URL?.trim() ||
+  process.env.API_URL?.trim() ||
+  "http://localhost:8080"
+).replace(/\/+$/, "");
 const frontendRoot = dirname(fileURLToPath(import.meta.url));
 const turbopackRoot = existsSync(join(frontendRoot, "node_modules", "next", "package.json"))
   ? frontendRoot

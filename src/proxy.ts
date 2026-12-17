@@ -1,6 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { routing } from "@/i18n/routing";
+import { getServerApiBase } from "@/lib/api/config";
+import { isMarketCountryCode, MARKET_COOKIE_NAME } from "@/lib/market/countries";
+import {
+  CLIENT_IP_HEADER,
+  GEO_COOKIE_MAX_AGE,
+  GEO_COOKIE_NAME,
+  PROXY_SECRET_HEADER,
+  clientIpFromCloudflare,
+  countryFromCloudflare,
+} from "@/lib/market/geo";
 
 const SESSION_COOKIE = "JSESSIONID";
 const handleI18nRouting = createMiddleware(routing);
@@ -15,6 +25,41 @@ function localeFromPath(pathname: string) {
 function stripLocale(pathname: string) {
   if (!localeFromPath(pathname)) return pathname;
   return `/${pathname.split("/").slice(2).join("/")}`;
+}
+
+function forwardToApi(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  headers.delete(CLIENT_IP_HEADER);
+  headers.delete(PROXY_SECRET_HEADER);
+
+  const secret = process.env.CLIENT_IP_FORWARD_SECRET?.trim();
+  const clientIp = clientIpFromCloudflare(request.headers.get("cf-connecting-ip"));
+  if (secret && clientIp) {
+    headers.set(CLIENT_IP_HEADER, clientIp);
+    headers.set(PROXY_SECRET_HEADER, secret);
+  }
+  return NextResponse.next({ request: { headers } });
+}
+
+function rememberVisitorCountry(request: NextRequest, response: NextResponse) {
+  const savedCountry = request.cookies.get(MARKET_COOKIE_NAME)?.value;
+  const detectedCountry = request.cookies.get(GEO_COOKIE_NAME)?.value;
+  if (
+    (savedCountry && isMarketCountryCode(savedCountry)) ||
+    (detectedCountry && isMarketCountryCode(detectedCountry))
+  ) return response;
+
+  const country = countryFromCloudflare(request.headers.get("cf-ipcountry"));
+  if (!country) return response;
+
+  response.cookies.set(GEO_COOKIE_NAME, country, {
+    path: "/",
+    maxAge: GEO_COOKIE_MAX_AGE,
+    sameSite: "lax",
+    secure: request.nextUrl.protocol === "https:",
+    httpOnly: false,
+  });
+  return response;
 }
 
 function authorizationUnavailable() {
@@ -54,9 +99,8 @@ async function protectRoutes(request: NextRequest) {
     }
 
     if (process.env.NEXT_PUBLIC_USE_MOCK_API === "false") {
-      const apiBase = (process.env.API_URL ?? "http://localhost:8080").replace(/\/+$/, "");
       try {
-        const response = await fetch(`${apiBase}/api/v1/auth/me`, {
+        const response = await fetch(`${getServerApiBase()}/auth/me`, {
           headers: { cookie: request.headers.get("cookie") ?? "" },
           cache: "no-store",
         });
@@ -88,7 +132,7 @@ async function protectRoutes(request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === "/api" || request.nextUrl.pathname.startsWith("/api/")) {
-    return NextResponse.next();
+    return forwardToApi(request);
   }
 
   const protectedResponse = await protectRoutes(request);
@@ -96,13 +140,14 @@ export async function proxy(request: NextRequest) {
     return protectedResponse;
   }
 
-  if (stripLocale(request.nextUrl.pathname).startsWith("/admin")) {
-    return protectedResponse;
-  }
-
-  return handleI18nRouting(request);
+  const routedResponse = stripLocale(request.nextUrl.pathname).startsWith("/admin")
+    ? protectedResponse
+    : handleI18nRouting(request);
+  return rememberVisitorCountry(request, routedResponse);
 }
 
 export const config = {
-  matcher: ["/((?!api|trpc|_next|_vercel|.*\\..*).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|images/|favicon\\.ico|robots\\.txt|sitemap\\.xml|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|mp4|mov|webm|woff2?|ttf|css|js|map|txt|xml|pdf)$).*)",
+  ],
 };

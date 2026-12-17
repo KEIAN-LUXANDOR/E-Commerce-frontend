@@ -14,6 +14,10 @@ const languageNames: Record<Locale, string> = {
   fr: "Français",
   de: "Deutsch",
   ar: "العربية",
+  "zh-CN": "简体中文",
+  ja: "日本語",
+  "pt-BR": "Português (Brasil)",
+  it: "Italiano",
 };
 
 interface MarketSelectorProps {
@@ -32,7 +36,7 @@ export function MarketSelector({
   const pathname = usePathname();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const { countryCode, country, currency, setCountryCode } = useMarket();
+  const { countryCode, country, currency, source, setCountryCode } = useMarket();
 
   function handleLanguageChange(event: ChangeEvent<HTMLSelectElement>) {
     const nextLocale = event.target.value as Locale;
@@ -47,6 +51,8 @@ export function MarketSelector({
       {!compact && (
         <span className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${labelClassName}`}>
           {t("label")}
+          {t("label")}
+          {source === "detected" && <span className="normal-case tracking-normal"> · suggested from your location</span>}
         </span>
       )}
 
