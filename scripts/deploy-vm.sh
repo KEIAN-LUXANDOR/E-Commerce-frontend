@@ -108,7 +108,22 @@ ROLLBACK_REQUIRED=1
 mv "$NEW_DIR" "$APP_DIR"
 pm2 restart "$APP_NAME" --update-env
 
-echo "==> Health check on http://127.0.0.1:$PORT"
+# Match the headers forwarded by the public HTTPS proxy.
+PUBLIC_HOST="keianluxandor.in"
+PROXY_HEADERS=(
+  -H "Host: $PUBLIC_HOST"
+  -H "X-Forwarded-Host: $PUBLIC_HOST"
+  -H "X-Forwarded-Proto: https"
+  -H "X-Forwarded-Port: 443"
+  -H "Accept-Language: en"
+)
+local_status() {
+  curl --silent --output /dev/null --write-out '%{http_code}' \
+    --connect-timeout "$PROBE_TIMEOUT_SECONDS" --max-time "$PROBE_TIMEOUT_SECONDS" \
+    "${PROXY_HEADERS[@]}" "http://127.0.0.1:$PORT$1"
+}
+
+echo "==> Checking the homepage, seller login and seller API"
 HEALTH_DEADLINE=$((SECONDS + HEALTH_TIMEOUT_SECONDS))
 ATTEMPT=0
 while [ "$SECONDS" -lt "$HEALTH_DEADLINE" ]; do
@@ -119,9 +134,10 @@ while [ "$SECONDS" -lt "$HEALTH_DEADLINE" ]; do
   fi
 
   ATTEMPT=$((ATTEMPT + 1))
-  if curl --fail --silent --output /dev/null \
-    --connect-timeout "$PROBE_TIMEOUT_SECONDS" --max-time "$PROBE_TIMEOUT_SECONDS" \
-    "http://127.0.0.1:$PORT"; then
+  HOME_STATUS=$(local_status /) || HOME_STATUS=000
+  LOGIN_STATUS=$(local_status /seller/login) || LOGIN_STATUS=000
+  API_STATUS=$(local_status /api/seller/me) || API_STATUS=000
+  if [ "$HOME_STATUS" = 200 ] && [ "$LOGIN_STATUS" = 200 ] && [ "$API_STATUS" = 401 ]; then
     echo "==> App is up (attempt $ATTEMPT). Deploy finished."
     pm2 save
     rm -f "$RELEASE"
@@ -139,5 +155,5 @@ while [ "$SECONDS" -lt "$HEALTH_DEADLINE" ]; do
   fi
 done
 
-echo "!! App did not respond within ${HEALTH_TIMEOUT_SECONDS}s." >&2
+echo "!! Readiness check failed (home HTTP ${HOME_STATUS:-000}, seller login HTTP ${LOGIN_STATUS:-000}, seller API HTTP ${API_STATUS:-000})." >&2
 exit 1
