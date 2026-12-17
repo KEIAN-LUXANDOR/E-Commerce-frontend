@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Check, ChevronDown, MapPin, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DeliveryAddress, DeliveryAddressRequest } from "@/lib/types/address";
@@ -26,6 +27,7 @@ function AddressCard({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const t = useTranslations("Customer.Components");
   const countryCode = getAddressCountryCode(address.countryCode);
 
   return (
@@ -77,7 +79,7 @@ function AddressCard({
 
       {address.defaultAddress && (
         <span className="ml-12 mt-3 inline-flex rounded-full border border-line bg-stone px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate">
-          Default address
+          {t("defaultAddress")}
         </span>
       )}
     </button>
@@ -98,6 +100,7 @@ export function AddressSelector({
   onNewAddress,
   className,
 }: AddressSelectorProps) {
+  const t = useTranslations("Customer.Components");
   const { countryCode: marketCountryCode } = useMarket();
   const [showForm, setShowForm] = React.useState(savedAddresses.length === 0);
   const [formKey, setFormKey] = React.useState(0);
@@ -154,7 +157,7 @@ export function AddressSelector({
         >
           <span className="flex items-center gap-2">
             <Plus className="size-4 text-brand-accent" aria-hidden="true" />
-            Add a new delivery address
+            {t("addDeliveryAddress")}
           </span>
           <ChevronDown
             className={cn(
@@ -171,7 +174,7 @@ export function AddressSelector({
             defaultCountryCode={marketCountryCode}
             onSubmit={handleNewAddress}
             onCancel={() => setShowForm(false)}
-            submitLabel="Save and use this address"
+            submitLabel={t("saveAndUseAddress")}
           />
         </SlideDownPanel>
       </div>

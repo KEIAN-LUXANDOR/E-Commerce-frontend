@@ -130,7 +130,8 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     headers.set("Content-Type", "application/json");
   }
 
-  const isNoCsrfPath = NO_CSRF_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+  const isNoCsrfPath = path === "/seller/register" || path === "/seller/login" ||
+    NO_CSRF_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
   if (method !== "GET" && !isNoCsrfPath) {
     if (!csrfToken) {

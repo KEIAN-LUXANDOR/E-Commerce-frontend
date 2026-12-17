@@ -1,6 +1,6 @@
 
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Suspense } from "react";
 import {
   ArrowRight,
@@ -11,30 +11,34 @@ import {
 
 import { ApiError } from "@/lib/api/client";
 import { verifyEmail } from "@/lib/api/auth";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = {
-  title: "Verify Email | Keian Luxandor",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Customer.Metadata");
+  return {
+    title: t("verifyEmailTitle"),
+    robots: { index: false, follow: false },
+  };
+}
 
 type Props = PageProps<"/[locale]/verify-email">;
 
-export default function VerifyEmailPage({ searchParams }: Props) {
+export default async function VerifyEmailPage({ searchParams }: Props) {
+  const t = await getTranslations("Customer.Auth");
   return (
     <div className="w-full min-w-0 space-y-7 text-center">
       <header className="space-y-3">
         <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-line bg-stone px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate">
           <ShieldCheck className="size-3.5 text-loupe" />
-          Account Security
+          {t("accountSecurity")}
         </div>
 
         <div className="space-y-2">
           <h1 className="font-serif text-3xl font-medium tracking-tight text-ink sm:text-4xl">
-            Verify Your Email
+            {t("verifyEmail")}
           </h1>
           <p className="mx-auto max-w-sm text-sm leading-6 text-slate">
-            Confirm your email address to activate your private client account
-            and access your account services.
+            {t("verifyEmailDescription")}
           </p>
         </div>
       </header>
@@ -56,17 +60,17 @@ export default function VerifyEmailPage({ searchParams }: Props) {
           href="/login"
           className="btn btn-primary group inline-flex w-full items-center justify-center gap-2 py-3 text-xs font-semibold uppercase tracking-[0.14em]"
         >
-          Proceed to Sign In
+          {t("signIn")}
           <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
         </Link>
 
         <p className="text-xs leading-5 text-muted">
-          Need another verification link?{" "}
+          {t("needVerificationLink")} {" "}
           <Link
             href="/register"
             className="font-medium text-loupe underline-offset-4 transition-colors hover:text-ink hover:underline"
           >
-            Return to registration
+            {t("createAccount")}
           </Link>
         </p>
       </div>
@@ -78,6 +82,7 @@ async function VerifyEmailContent({
   searchParams,
 }: Pick<Props, "searchParams">) {
   const sp = await searchParams;
+  const t = await getTranslations("Customer.Auth");
   const token = Array.isArray(sp.token) ? sp.token[0] : sp.token;
 
   let message: string;
@@ -85,7 +90,7 @@ async function VerifyEmailContent({
 
   if (!token) {
     message =
-      "The verification link is incomplete or missing. Please request a fresh verification email and try again.";
+      t("resendVerification");
   } else {
     try {
       const response = await verifyEmail(token);
@@ -125,7 +130,7 @@ async function VerifyEmailContent({
             verified ? "text-ink" : "text-out"
           }`}
         >
-          {verified ? "Email Successfully Verified" : "Verification Required"}
+          {verified ? t("verificationSent") : t("verifyEmail")}
         </h2>
 
         <p className="mx-auto max-w-sm text-sm leading-6 text-slate">
@@ -136,7 +141,7 @@ async function VerifyEmailContent({
       {verified && (
         <div className="border-t border-ok/15 pt-3">
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ok">
-            Client Account Authentication Confirmed
+            {t("accountSecurity")}
           </p>
         </div>
       )}

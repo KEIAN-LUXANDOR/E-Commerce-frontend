@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check, ShoppingBag, Loader2 } from "lucide-react";
 import { mainVariant } from "@/lib/catalog/product";
 import { addToCart, useCart } from "@/lib/shop/cart";
@@ -22,6 +23,7 @@ interface AddToCartButtonProps {
 }
 
 export function AddToCartButton({ product, compact = false, labels }: AddToCartButtonProps) {
+  const t = useTranslations("Customer.Components");
   const [pending, setPending] = useState(false);
   const cart = useCart();
   const variant = mainVariant(product);
@@ -53,14 +55,14 @@ export function AddToCartButton({ product, compact = false, labels }: AddToCartB
       <button
         type="button"
         disabled
-        aria-label={labels?.unavailable ?? "Product currently unavailable"}
+        aria-label={labels?.unavailable ?? t("productUnavailable")}
         className={cn(
           "btn w-full min-h-12 justify-center text-xs uppercase tracking-widest",
           compact ? "h-9 min-h-9 w-9 px-2 text-[11px]" : "w-full",
           "border border-line bg-surface text-slate opacity-70",
         )}
       >
-        {labels?.soldOut ?? "Sold out"}
+        {labels?.soldOut ?? t("soldOut")}
       </button>
     );
   }
@@ -77,7 +79,7 @@ export function AddToCartButton({ product, compact = false, labels }: AddToCartB
             : "border-transparent bg-ink text-white hover:bg-loupe-deep",
           pending && "opacity-50 cursor-not-allowed"
         )}
-        aria-label={inCart ? labels?.openCart ?? "In your cart" : labels?.addToCart ?? "Add to cart"}
+        aria-label={inCart ? labels?.openCart ?? t("openCart") : labels?.addToCart ?? t("addToCart")}
       >
         {pending ? (
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -95,7 +97,7 @@ export function AddToCartButton({ product, compact = false, labels }: AddToCartB
       type="button"
       onClick={handleClick}
       disabled={pending}
-      aria-label={inCart ? "Open cart" : "Add to cart"}
+      aria-label={inCart ? (labels?.openCart ?? t("openCart")) : (labels?.addToCart ?? t("addToCart"))}
       className={cn(
         "btn btn-primary min-h-12 w-full justify-center gap-2 px-6 text-xs uppercase tracking-widest shadow-sm",
         inCart && "border-line bg-surface text-ink hover:bg-platinum",
@@ -105,15 +107,15 @@ export function AddToCartButton({ product, compact = false, labels }: AddToCartB
       {pending ? (
         <>
           <Loader2 className="h-4 w-4 animate-spin" />
-          <span>{labels?.adding ?? "Adding..."}</span>
+          <span>{labels?.adding ?? t("adding")}</span>
         </>
       ) : inCart ? (
         <>
           <Check className="h-4 w-4" />
-          <span>{labels?.inYourCart ?? "In Your Cart"}</span>
+          <span>{labels?.inYourCart ?? t("inYourCart")}</span>
         </>
       ) : (
-        <span>{labels?.addToCart ?? "Add to Cart"}</span>
+        <span>{labels?.addToCart ?? t("addToCart")}</span>
       )}
     </button>
   );

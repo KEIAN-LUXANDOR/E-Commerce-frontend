@@ -1,6 +1,6 @@
 /** Product card in the home page style (used by "New this month" only; shop pages use catalog/ProductCard). */
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import Image from "next/image";
 import { SaveButton } from "@/components/product/SaveButton";
 import { AddToCartButton } from "@/components/product/AddToCartButton";

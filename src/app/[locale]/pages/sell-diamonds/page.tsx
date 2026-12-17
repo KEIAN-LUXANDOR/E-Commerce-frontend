@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
+import { getTranslations } from "next-intl/server";
 import {
   BadgeCheck,
   Building2,
@@ -53,27 +54,24 @@ const categories = [
 ];
 
 const steps = [
-  ["Create Seller Account", "Register using the existing KEIAN LUXANDOR account system."],
-  ["Submit Business Details", "Provide business information and the documents requested for review."],
-  ["Pass Admin Verification", "An administrator reviews the application and supporting documents."],
-  ["Upload Diamond Inventory", "Approved sellers can add inventory and submit it for listing review."],
-  ["Publish After Approval", "Each listing is reviewed separately before it appears publicly."],
+  ["Apply", "Share your business and contact details."],
+  ["Verify your email", "Follow the link in your inbox."],
+  ["Application review", "We will email you when a decision is made."],
+  ["Sign in", "After approval, view your seller profile and review note."],
 ];
 
 const faqs = [
   ["Who can become a diamond seller?", "Business sellers and eligible individual sellers may apply, subject to the information and documents accepted for their jurisdiction."],
   ["Is admin approval mandatory?", "Yes. Account approval is required before inventory uploads, and each listing also requires separate approval before publication."],
   ["Which diamond certificates are accepted?", "Accepted laboratories and certificate requirements will be confirmed during verification and may vary by category or jurisdiction."],
-  ["Can sellers upload natural and lab-grown diamonds?", "Approved sellers may list supported natural and lab-grown categories with accurate origin disclosure."],
-  ["Can sellers upload multiple diamonds?", "The inventory workflow is designed for individual listings and bulk CSV or XLSX submissions after backend support is enabled."],
   ["How does commission work?", "Any applicable commission or payment processing charge must be configured by the marketplace and disclosed before settlement."],
   ["How do customers contact sellers?", "Customers submit enquiries against a diamond. Seller contact details remain protected according to marketplace privacy settings."],
   ["How does diamond shipping work?", "Shipping eligibility, insurance, tracking and delivery procedures are reviewed by the marketplace and documented in the shipping policy."],
   ["When are payments settled?", "Settlement timing will be defined by the configured marketplace policy and any applicable order reconciliation process."],
-  ["How can sellers remove sold diamonds?", "Approved sellers can mark inventory as sold or deactivate listings; only authenticated owner permissions will permit changes."],
 ];
 
-export default function SellDiamondsPage() {
+export default async function SellDiamondsPage() {
+  const t = await getTranslations("Seller");
   return (
     <div className="overflow-hidden bg-paper">
       <section className="relative isolate min-h-[620px] border-b border-white/10 bg-[#111111] text-white">
@@ -99,16 +97,16 @@ export default function SellDiamondsPage() {
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/register"
+                href="/seller/register"
                 className="inline-flex h-12 items-center justify-center rounded-sm bg-[#E7D0A1] px-7 text-xs font-semibold uppercase tracking-[0.16em] text-[#111111] transition-colors hover:bg-[#C9A96E]"
               >
-                Become a Seller
+                {t("apply")}
               </Link>
               <Link
-                href="/login?next=/pages/sell-diamonds"
+                href="/seller/login"
                 className="inline-flex h-12 items-center justify-center rounded-sm border border-white/35 px-7 text-xs font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:border-[#E7D0A1] hover:text-[#E7D0A1]"
               >
-                Seller Login
+                {t("login")}
               </Link>
             </div>
           </div>
@@ -140,7 +138,7 @@ export default function SellDiamondsPage() {
               <p className="section-eyebrow mb-3">The process</p>
               <h2 className="font-serif text-4xl leading-tight sm:text-5xl">How It Works</h2>
               <p className="mt-5 max-w-md text-sm leading-7 text-slate">
-                Creating an account does not automatically grant permission to upload diamonds. Both seller access and individual listings require separate approval.
+                Applications and profile access are available here. Inventory uploads and listings are not yet available in the seller portal.
               </p>
             </div>
             <ol className="divide-y divide-line border-y border-line">
@@ -237,11 +235,11 @@ export default function SellDiamondsPage() {
             <p className="mt-1 text-sm text-slate">Create your account and begin the verification process.</p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href="/register" className="inline-flex h-11 items-center justify-center rounded-sm bg-ink px-6 text-xs font-semibold uppercase tracking-[0.16em] text-white hover:bg-loupe">
-              Create Seller Account
+            <Link href="/seller/register" className="inline-flex h-11 items-center justify-center rounded-sm bg-ink px-6 text-xs font-semibold uppercase tracking-[0.16em] text-white hover:bg-loupe">
+              {t("apply")}
             </Link>
-            <Link href="/login?next=/pages/sell-diamonds" className="inline-flex h-11 items-center justify-center rounded-sm border border-line-strong px-6 text-xs font-semibold uppercase tracking-[0.16em] text-ink hover:border-ink">
-              Seller Login
+            <Link href="/seller/login" className="inline-flex h-11 items-center justify-center rounded-sm border border-line-strong px-6 text-xs font-semibold uppercase tracking-[0.16em] text-ink hover:border-ink">
+              {t("login")}
             </Link>
           </div>
         </div>

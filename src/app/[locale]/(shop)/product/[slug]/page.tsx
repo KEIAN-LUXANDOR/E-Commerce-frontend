@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-export const metadata: Metadata = {
-  title: "Diamond | Keian Luxandor",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Customer.Pages");
+  return { title: t("legacyDiamondTitle") };
+}
 
 type Props = PageProps<"/[locale]/product/[slug]">;
 

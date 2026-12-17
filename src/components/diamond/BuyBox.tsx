@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { ShieldCheck, Truck, Sparkles, FileText } from "lucide-react";
 import { SaveButton } from "@/components/product/SaveButton";
 import { AddToCartButton } from "@/components/product/AddToCartButton";
@@ -12,11 +13,20 @@ import type { Product } from "@/lib/types/product";
 import { useMarket } from "@/components/market/MarketProvider";
 
 export function BuyBox({ product }: { product: Product }) {
+  const t = useTranslations("Customer.Diamond");
+  const catalog = useTranslations("Customer.Catalog");
   const [certificateOpen, setCertificateOpen] = useState(false);
   const { country, countryCode, hydrated } = useMarket();
   const variant = mainVariant(product);
   const diamond = product.diamond;
   const crossedOutPrice = compareAtPaise(variant);
+  const translatedShape = diamond
+    ? ({
+        ROUND: catalog("shapeRound"), OVAL: catalog("shapeOval"), CUSHION: catalog("shapeCushion"),
+        EMERALD: catalog("shapeEmerald"), PEAR: catalog("shapePear"), PRINCESS: catalog("shapePrincess"),
+        RADIANT: catalog("shapeRadiant"), ASSCHER: catalog("shapeAsscher"), MARQUISE: catalog("shapeMarquise"), HEART: catalog("shapeHeart"),
+      } as Record<string, string>)[diamond.shape] ?? diamond.shape.replace(/_/g, " ")
+    : t("looseDiamond");
 
   return (
     <>
@@ -24,7 +34,7 @@ export function BuyBox({ product }: { product: Product }) {
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-stone px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-slate">
             <span className="size-1.5 rounded-full bg-loupe" />
-            {originLine(product) || "Certified Loose Diamond"}
+            {originLine(product) || t("certifiedLooseDiamond")}
           </span>
           <h1 className="mt-3 text-2xl sm:text-3xl font-serif font-medium text-ink tracking-tight">
             {shortTitle(product)}
@@ -36,7 +46,7 @@ export function BuyBox({ product }: { product: Product }) {
 
         <div className="flex items-baseline gap-3 border-y border-line/60 py-4">
           <p className="text-2xl sm:text-3xl font-bold font-mono text-ink">
-            {variant ? formatPrice(variant.pricePaise) : "Price on request"}
+            {variant ? formatPrice(variant.pricePaise) : t("priceOnRequest")}
           </p>
           {crossedOutPrice !== null && (
             <p className="text-sm font-mono text-slate line-through">{formatPrice(crossedOutPrice)}</p>
@@ -44,12 +54,12 @@ export function BuyBox({ product }: { product: Product }) {
         </div>
 
         <dl className="space-y-2.5 text-sm">
-          <Spec label="Shape" value={diamond?.shape.replace(/_/g, " ") ?? "Loose diamond"} />
-          {diamond && <Spec label="Carat Weight" value={`${diamond.carat.toFixed(2)} ct`} />}
-          {diamond && <Spec label="Colour Grade" value={diamond.color} />}
-          {diamond && <Spec label="Clarity Grade" value={diamond.clarity} />}
-          {diamond && <Spec label="Cut Grade" value={diamond.cut ?? "Not graded"} />}
-          {diamond && <Spec label="Grading Laboratory" value={diamond.lab} />}
+          <Spec label={t("shapeLabel")} value={translatedShape} />
+          {diamond && <Spec label={t("caratWeight")} value={`${diamond.carat.toFixed(2)} ct`} />}
+          {diamond && <Spec label={t("colourGrade")} value={diamond.color} />}
+          {diamond && <Spec label={t("clarityGrade")} value={diamond.clarity} />}
+          {diamond && <Spec label={t("cutGrade")} value={diamond.cut ?? t("notGraded")} />}
+          {diamond && <Spec label={t("gradingLab")} value={diamond.lab} />}
         </dl>
 
         <div className="space-y-3 pt-2">
@@ -63,7 +73,7 @@ export function BuyBox({ product }: { product: Product }) {
               leftIcon={<FileText className="size-4" />}
               onClick={() => setCertificateOpen(true)}
             >
-              View {diamond.lab} Grading Report
+              {t("viewLabReport", { lab: diamond.lab })}
             </Button>
           )}
           <SaveButton productId={product.id} variant="button" />
@@ -75,17 +85,17 @@ export function BuyBox({ product }: { product: Product }) {
             <Truck className="size-4 text-ink shrink-0" />
             <span>
               {!hydrated || countryCode === "IN"
-                ? "Complimentary delivery across India"
-                : `International delivery to ${country.name} by request`}
+                ? t("deliveryIndia")
+                : t("internationalDelivery", { country: country.name })}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-4 text-ok shrink-0" />
-            <span>Tamper-evident cassette with laser inscription verification</span>
+            <span>{t("secureCassette")}</span>
           </div>
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-brand-accent shrink-0" />
-            <span>30-day inspection &amp; appraisal return guarantee</span>
+            <span>{t("returnGuarantee")}</span>
           </div>
         </div>
       </section>

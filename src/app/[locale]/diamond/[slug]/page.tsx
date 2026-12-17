@@ -2,7 +2,8 @@
 import type { ReactNode } from "react";
 import { cache } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import {
@@ -25,7 +26,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { site } from "@/lib/site";
 
 interface DiamondDetailPageProps {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slug: string; locale: string }>;
 }
 
 const getCachedProduct = cache(getProduct);
@@ -39,11 +40,12 @@ function absoluteImageUrl(url: string): string {
 }
 
 export async function generateMetadata({ params }: DiamondDetailPageProps): Promise<Metadata> {
-  const { slug } = await params;
+  const { slug, locale } = await params;
+  const t = await getTranslations("Customer.Diamond");
   try {
     const product = await getCachedProduct(slug);
     if (!product) {
-      return { title: "Diamond Not Found", robots: { index: false, follow: false } };
+      return { title: t("diamondNotFoundTitle"), robots: { index: false, follow: false } };
     }
 
     const title = product.name;
@@ -51,19 +53,27 @@ export async function generateMetadata({ params }: DiamondDetailPageProps): Prom
       (product.diamond
         ? `${product.diamond.carat} ct ${product.diamond.shape.toLowerCase()} diamond, ${product.diamond.color} colour, ${product.diamond.clarity} clarity.`
         : `Certified diamond: ${product.name}.`);
-    const canonical = new URL(`/diamond/${encodeURIComponent(product.slug)}`, site.url).toString();
+    const localePath = locale === "en" ? "" : `/${locale}`;
+    const canonical = new URL(`${localePath}/diamond/${encodeURIComponent(product.slug)}`, site.url).toString();
+    const alternateLanguages = Object.fromEntries(
+      ["en", "es", "fr", "de", "ar"].map((code) => [
+        code,
+        new URL(`${code === "en" ? "" : `/${code}`}/diamond/${encodeURIComponent(product.slug)}`, site.url).toString(),
+      ]),
+    );
     const imageUrl = product.images[0]?.url ? absoluteImageUrl(product.images[0].url) : undefined;
 
     return {
       title,
       description,
-      alternates: { canonical },
+      alternates: { canonical, languages: alternateLanguages },
       openGraph: {
         type: "website",
         title,
         description,
         url: canonical,
         siteName: site.name,
+        locale: locale.replace("-", "_"),
         ...(imageUrl ? { images: [{ url: imageUrl, alt: product.images[0]?.altText || product.name }] } : {}),
       },
       twitter: {
@@ -74,7 +84,7 @@ export async function generateMetadata({ params }: DiamondDetailPageProps): Prom
       },
     };
   } catch {
-    return { title: "Diamond", robots: { index: false, follow: false } };
+    return { title: t("certifiedLooseDiamond"), robots: { index: false, follow: false } };
   }
 }
 
@@ -128,7 +138,13 @@ function DiamondPageSkeleton() {
   );
 }
 
-function ProductLoadError({ message }: { message: string }) {
+function ProductLoadError({
+  message,
+  labels,
+}: {
+  message: string;
+  labels: { eyebrow: string; title: string; body: string; back: string };
+}) {
   return (
     <main className="page py-12 sm:py-20">
       <section
@@ -146,16 +162,15 @@ function ProductLoadError({ message }: { message: string }) {
           </div>
 
           <p className="mt-7 text-[11px] font-semibold uppercase tracking-[0.18em] text-loupe">
-            Catalogue connection
+            {labels.eyebrow}
           </p>
 
           <h1 className="mt-3 font-serif text-3xl font-medium tracking-tight text-ink sm:text-4xl">
-            Diamond details are temporarily unavailable.
+            {labels.title}
           </h1>
 
           <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-slate">
-            We couldn&apos;t retrieve this diamond&apos;s information right now.
-            Please try again shortly or return to the collection.
+            {labels.body}
           </p>
 
           <p className="mt-4 text-xs leading-5 text-out">{message}</p>
@@ -165,7 +180,7 @@ function ProductLoadError({ message }: { message: string }) {
             className="mt-7 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-6 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-loupe"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
-            Back to diamonds
+            {labels.back}
           </Link>
         </div>
       </section>
@@ -204,6 +219,7 @@ async function SimilarDiamondsSection({
 }: {
   product: Product;
 }) {
+  const t = await getTranslations("Customer.Diamond");
   const diamond = product.diamond;
 
   if (!diamond) {
@@ -229,11 +245,11 @@ async function SimilarDiamondsSection({
     const message =
       error instanceof Error
         ? error.message
-        : "Recommendations are unavailable.";
+        : t("recommendationsUnavailable");
 
     return (
       <p role="status" className="text-sm leading-6 text-slate">
-        Similar diamonds could not be loaded: {message}
+        {t("recommendationsUnavailable")} {message}
       </p>
     );
   }
@@ -246,17 +262,17 @@ async function SimilarDiamondsSection({
     <section aria-labelledby="similar-diamonds-heading">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <SectionEyebrow>Continue Exploring</SectionEyebrow>
+          <SectionEyebrow>{t("continueExploring")}</SectionEyebrow>
 
           <h2
             id="similar-diamonds-heading"
             className="mt-3 font-serif text-2xl font-medium tracking-tight text-ink sm:text-3xl"
           >
-            More diamonds to consider.
+            {t("moreDiamondsToConsider")}
           </h2>
 
           <p className="mt-2 max-w-md text-sm leading-6 text-slate">
-            Explore other stones with similar characteristics.
+            {t("similarCharacteristics")}
           </p>
         </div>
 
@@ -264,7 +280,7 @@ async function SimilarDiamondsSection({
           href="/diamonds"
           className="inline-flex items-center gap-2 text-xs font-semibold text-loupe transition-colors hover:text-ink"
         >
-          View all diamonds
+          {t("viewAllDiamonds")}
           <ArrowUpRight className="size-3.5" aria-hidden="true" />
         </Link>
       </div>
@@ -292,6 +308,7 @@ async function DiamondDetailContent({
   params,
 }: DiamondDetailPageProps) {
   const { slug } = await params;
+  const t = await getTranslations("Customer.Diamond");
 
   let product: Product | null;
 
@@ -300,11 +317,8 @@ async function DiamondDetailContent({
   } catch (error) {
     return (
       <ProductLoadError
-        message={
-          error instanceof Error
-            ? error.message
-            : "Could not connect to the catalogue."
-        }
+        message={error instanceof Error ? error.message : t("catalogueLoadError")}
+        labels={{ eyebrow: t("catalogueConnection"), title: t("detailsUnavailable"), body: t("detailsUnavailableBody"), back: t("backToDiamonds") }}
       />
     );
   }
@@ -326,7 +340,7 @@ async function DiamondDetailContent({
           <ol className="flex min-w-0 items-center gap-2 text-xs text-slate">
             <li className="shrink-0">
               <Link href="/" className="transition-colors hover:text-ink">
-                Home
+                {t("home")}
               </Link>
             </li>
 
@@ -337,7 +351,7 @@ async function DiamondDetailContent({
                 href="/diamonds"
                 className="transition-colors hover:text-ink"
               >
-                Diamonds
+                {t("diamonds")}
               </Link>
             </li>
 
@@ -356,13 +370,13 @@ async function DiamondDetailContent({
             className="hidden shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-loupe transition-colors hover:text-ink sm:inline-flex"
           >
             <ArrowLeft className="size-3" aria-hidden="true" />
-            Collection
+            {t("collection")}
           </Link>
         </nav>
 
         {/* Product and purchase */}
         <section
-          aria-label="Diamond details and purchase"
+          aria-label={t("certifiedLooseDiamond")}
           className="mt-5 grid min-w-0 items-start gap-7 sm:mt-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(390px,.92fr)] lg:gap-9 xl:gap-10"
         >
           {/* Gallery */}
@@ -379,12 +393,12 @@ async function DiamondDetailContent({
                     aria-hidden="true"
                   />
                   <span className="text-xs text-slate">
-                    Accompanied by a {diamond.lab} grading report
+                    {t("accompaniedByReport", { lab: diamond.lab })}
                   </span>
                 </div>
 
                 <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-                  Certified loose diamond
+                  {t("certifiedLooseDiamond")}
                 </span>
               </div>
             )}
@@ -399,7 +413,7 @@ async function DiamondDetailContent({
         {/* Reassurance strip */}
         {diamond && (
           <section
-            aria-label="Purchase information"
+            aria-label={t("secureCassette")}
             className="mt-8 overflow-hidden rounded-[1.4rem] border border-line bg-paper sm:mt-10"
           >
             <div className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
@@ -413,7 +427,7 @@ async function DiamondDetailContent({
                     {diamond.lab} report
                   </p>
                   <p className="mt-1 text-[11px] leading-4 text-slate">
-                    Independent grading
+                    {t("independentGrading")}
                   </p>
                 </div>
               </div>
@@ -425,10 +439,10 @@ async function DiamondDetailContent({
 
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-ink">
-                    Pre-dispatch checks
+                    {t("preDispatchChecks")}
                   </p>
                   <p className="mt-1 text-[11px] leading-4 text-slate">
-                    Matched with the grading report
+                    {t("matchedWithReport")}
                   </p>
                 </div>
               </div>
@@ -440,10 +454,10 @@ async function DiamondDetailContent({
 
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-ink">
-                    Domestic delivery
+                    {t("domesticDelivery")}
                   </p>
                   <p className="mt-1 text-[11px] leading-4 text-slate">
-                    Domestic orders
+                    {t("domesticOrders")}
                   </p>
                 </div>
               </div>
@@ -459,18 +473,17 @@ async function DiamondDetailContent({
           >
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <SectionEyebrow>Know Your Diamond</SectionEyebrow>
+                <SectionEyebrow>{t("knowYourDiamond")}</SectionEyebrow>
 
                 <h2
                   id="diamond-specifications-heading"
                   className="mt-3 font-serif text-3xl font-medium tracking-tight text-ink sm:text-4xl"
                 >
-                  The details behind the stone.
+                  {t("detailsBehindStone")}
                 </h2>
 
                 <p className="mt-3 max-w-xl text-sm leading-6 text-slate">
-                  Explore its measurements, grading characteristics and
-                  proportions as documented by {diamond.lab}.
+                  {t("exploreMeasurements", { lab: diamond.lab })}
                 </p>
               </div>
 
@@ -480,7 +493,7 @@ async function DiamondDetailContent({
                   aria-hidden="true"
                 />
                 <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate">
-                  Laboratory documentation
+                  {t("labDocumentation")}
                 </span>
               </span>
             </div>
@@ -489,10 +502,10 @@ async function DiamondDetailContent({
               <div className="min-w-0 rounded-3xl border border-line bg-white p-4 sm:rounded-3xl sm:p-6">
                 <div className="mb-5 border-b border-line pb-4">
                   <p className="font-serif text-xl font-medium text-ink">
-                    Diamond specifications
+                    {t("diamondSpecifications")}
                   </p>
                   <p className="mt-1 text-xs text-slate">
-                    Measurements and grading information.
+                    {t("measurementGradingInfo")}
                   </p>
                 </div>
 
@@ -502,10 +515,10 @@ async function DiamondDetailContent({
               <div className="min-w-0 rounded-3xl border border-line bg-paper/60 p-4 sm:rounded-3xl sm:p-6">
                 <div className="mb-5 border-b border-line pb-4">
                   <p className="font-serif text-xl font-medium text-ink">
-                    Understanding the grades
+                    {t("understandingGrades")}
                   </p>
                   <p className="mt-1 text-xs text-slate">
-                    A guide to this diamond&apos;s colour and clarity.
+                    {t("colorClarityGuide")}
                   </p>
                 </div>
 
@@ -522,16 +535,15 @@ async function DiamondDetailContent({
         <section className="mt-10 flex flex-col justify-between gap-5 rounded-3xl border border-line bg-paper px-5 py-5 sm:mt-12 sm:flex-row sm:items-center sm:px-7">
           <div>
             <p className="font-serif text-lg font-medium text-ink">
-              Have a question about this diamond?
+              {t("questionAboutDiamond")}
             </p>
             <p className="mt-1 text-sm leading-6 text-slate">
-              Our team can help you understand the grading details before you
-              decide.
+              {t("diamondQuestionHelp")}
             </p>
           </div>
 
           <Link href="/contact" className={OUTLINE_LINK}>
-            Speak to our team
+            {t("speakToTeam")}
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </Link>
         </section>
@@ -550,16 +562,16 @@ async function DiamondDetailContent({
             className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate transition-colors hover:text-loupe"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
-            Return to diamond collection
+            {t("returnToCollection")}
           </Link>
 
           <p className="text-xs text-muted">
-            Need help choosing?{" "}
+            {t("needHelpChoosing")}{" "}
             <Link
               href="/contact"
               className="font-medium text-loupe underline-offset-4 hover:text-ink hover:underline"
             >
-              Speak with our team
+              {t("speakToTeam")}
             </Link>
           </p>
         </div>

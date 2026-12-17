@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Lock, } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import type { PaymentConfirmation, PaymentSession } from "@/lib/types/order";
 
 export function usePayment() {
+  const t = useTranslations("Customer.Orders");
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -27,10 +29,10 @@ export function usePayment() {
         return;
       }
       // Late payment for an expired order, or not complete yet: show the backend's explanation
-      setError(outcome.message || "Payment is not complete yet.");
+      setError(outcome.message || t("paymentNotComplete"));
       setBusy(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not confirm payment.");
+      setError(cause instanceof Error ? cause.message : t("couldNotConfirmPayment"));
       setBusy(false);
     }
   }
@@ -47,14 +49,14 @@ export function usePayment() {
       }
       const result = await openRazorpay(session, site.name);
       if (!result) {
-        setError("Payment window closed. Your order is still reserved; you can try again.");
+        setError(t("paymentWindowClosed"));
         setBusy(false);
         return false;
       }
       await finish(orderNumber, result);
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not start payment. Please try again.");
+      setError(cause instanceof Error ? cause.message : t("couldNotStartPayment"));
       setBusy(false);
       return false;
     }
@@ -73,17 +75,17 @@ export function usePayment() {
   }
 
   const mockDialog = (
-    <Dialog open={mock !== null} onClose={() => setMock(null)} title="Test Payment (Development Only)">
-      <p className="text-sm text-slate">Choose a test response for {formatPrice(mock?.session.amountPaise ?? 0)}.</p>
+    <Dialog open={mock !== null} onClose={() => setMock(null)} title={t("testPayment")}>
+      <p className="text-sm text-slate">{t("chooseTestResponse", { amount: formatPrice(mock?.session.amountPaise ?? 0) })}</p>
       <div className="mt-5 flex flex-wrap gap-2.5">
         <Button type="button" size="sm" onClick={() => finishMock("pay_mock_ok", "mock_signature_ok")}>
-          Payment Succeeds
+          {t("paymentSucceeds")}
         </Button>
         <Button type="button" variant="secondary" size="sm" onClick={() => finishMock("pay_mock_bad", "tampered")}>
-          Invalid Signature
+          {t("invalidSignature")}
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={() => { setMock(null); setError("Payment window closed."); }}>
-          Close Window
+        <Button type="button" variant="outline" size="sm" onClick={() => { setMock(null); setError(t("paymentClosed")); }}>
+          {t("closeWindow")}
         </Button>
       </div>
     </Dialog>
@@ -93,6 +95,7 @@ export function usePayment() {
 }
 
 export function PayNow({ orderNumber, totalPaise, className }: { orderNumber: string; totalPaise: number; className?: string }) {
+  const t = useTranslations("Customer.Orders");
   const enabled = isEnabled("payments");
   const { pay, busy, error, mockDialog } = usePayment();
 
@@ -107,10 +110,10 @@ export function PayNow({ orderNumber, totalPaise, className }: { orderNumber: st
         leftIcon={!busy ? <Lock className="size-4" /> : undefined}
         className="w-full shadow-md"
       >
-        {busy ? "Opening Razorpay…" : `Pay ${formatPrice(totalPaise)} Securely`}
+        {busy ? t("openingRazorpay") : t("paySecurely", { amount: formatPrice(totalPaise) })}
       </Button>
       <p className="mt-2 text-center text-xs text-slate">
-        {enabled ? "Instant verification via Razorpay (UPI, Cards, Net Banking)." : "Online payment is currently unavailable."}
+        {enabled ? t("paymentRazorpayInfo") : t("paymentUnavailable")}
       </p>
       {error && <p role="alert" className="mt-3 text-sm text-out text-center font-medium">{error}</p>}
       {mockDialog}

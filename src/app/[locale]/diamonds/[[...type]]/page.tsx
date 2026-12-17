@@ -1,6 +1,7 @@
 import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { ArrowUpRight, Gem } from "lucide-react";
 
 import { getProducts } from "@/lib/api/products";
@@ -36,29 +37,29 @@ interface DiamondsPageProps {
 type ListingView = "grid" | "list";
 
 const COLLECTIONS: {
-  label: string;
+  labelKey: "allDiamonds" | "naturalCollection" | "labCollection";
   href: string;
   origin?: Origin;
 }[] = [
-  { label: "All diamonds", href: "/diamonds" },
-  { label: "Natural", href: "/diamonds/natural", origin: "NATURAL" },
-  { label: "Lab-grown", href: "/diamonds/lab-grown", origin: "LAB_GROWN" },
+  { labelKey: "allDiamonds", href: "/diamonds" },
+  { labelKey: "naturalCollection", href: "/diamonds/natural", origin: "NATURAL" },
+  { labelKey: "labCollection", href: "/diamonds/lab-grown", origin: "LAB_GROWN" },
 ];
 
 const DIAMOND_SHAPES: {
-  label: string;
+  labelKey: "shapeRound" | "shapeOval" | "shapeCushion" | "shapeEmerald" | "shapePear" | "shapePrincess" | "shapeRadiant" | "shapeAsscher" | "shapeMarquise" | "shapeHeart";
   value: Shape;
 }[] = [
-  { label: "Round", value: "ROUND" },
-  { label: "Oval", value: "OVAL" },
-  { label: "Cushion", value: "CUSHION" },
-  { label: "Emerald", value: "EMERALD" },
-  { label: "Pear", value: "PEAR" },
-  { label: "Princess", value: "PRINCESS" },
-  { label: "Radiant", value: "RADIANT" },
-  { label: "Asscher", value: "ASSCHER" },
-  { label: "Marquise", value: "MARQUISE" },
-  { label: "Heart", value: "HEART" },
+  { labelKey: "shapeRound", value: "ROUND" },
+  { labelKey: "shapeOval", value: "OVAL" },
+  { labelKey: "shapeCushion", value: "CUSHION" },
+  { labelKey: "shapeEmerald", value: "EMERALD" },
+  { labelKey: "shapePear", value: "PEAR" },
+  { labelKey: "shapePrincess", value: "PRINCESS" },
+  { labelKey: "shapeRadiant", value: "RADIANT" },
+  { labelKey: "shapeAsscher", value: "ASSCHER" },
+  { labelKey: "shapeMarquise", value: "MARQUISE" },
+  { labelKey: "shapeHeart", value: "HEART" },
 ];
 
 const SHAPE_PATHS: Partial<Record<Shape, string>> = {
@@ -111,41 +112,29 @@ function ShapeGlyph({ shape }: { shape: Shape }) {
   );
 }
 
-function getCollectionDetails(origin: Origin | undefined) {
-  if (origin === "NATURAL") {
-    return {
-      eyebrow: "The natural collection",
-      title: "Natural Diamonds",
-      description:
-        "Explore natural loose diamonds in a range of shapes, carat weights and grades. Compare the details and find a stone that feels right.",
-    };
-  }
-
-  if (origin === "LAB_GROWN") {
-    return {
-      eyebrow: "The lab-grown collection",
-      title: "Lab-Grown Diamonds",
-      description:
-        "Discover lab-grown loose diamonds across popular shapes, carat weights and grades. Compare certified stones and find the right one for your collection.",
-    };
-  }
-
-  return {
-    eyebrow: "The Keian Luxandor collection",
-    title: "Loose Diamonds",
-    description:
-      "Explore natural and lab-grown diamonds. Compare shape, carat, colour and clarity to discover a diamond that speaks to you.",
-  };
+function getCollectionDetails(
+  origin: Origin | undefined,
+  labels: {
+    natural: { eyebrow: string; title: string; description: string };
+    lab: { eyebrow: string; title: string; description: string };
+    all: { eyebrow: string; title: string; description: string };
+  },
+) {
+  if (origin === "NATURAL") return labels.natural;
+  if (origin === "LAB_GROWN") return labels.lab;
+  return labels.all;
 }
 
 function CollectionNavigation({
   activeOrigin,
   filters,
   view,
+  labels,
 }: {
   activeOrigin?: Origin;
   filters: ProductQuery;
   view: ListingView;
+  labels: Record<"allDiamonds" | "naturalCollection" | "labCollection", string>;
 }) {
   const queryWithoutOrigin: ProductQuery = {
     ...filters,
@@ -177,7 +166,7 @@ function CollectionNavigation({
                 : "border-line bg-white text-ink-secondary hover:border-brand-accent hover:bg-[var(--brand-accent-muted)] hover:text-ink",
             )}
           >
-            {collection.label}
+            {labels[collection.labelKey]}
           </Link>
         );
       })}
@@ -222,11 +211,13 @@ function ShapeNavigation({
   filters,
   view,
   fixedOrigin,
+  labels,
 }: {
   basePath: string;
   filters: ProductQuery;
   view: ListingView;
   fixedOrigin?: Origin;
+  labels: { browseByShape: string; shapeDescription: string; diamondShapes: string; shapeFilters: string; allShapes: string; shapes: Record<Shape, string> };
 }) {
   const selectedShapes = filters.shape ?? [];
   const allSelected = selectedShapes.length === 0;
@@ -239,21 +230,19 @@ function ShapeNavigation({
             id="browse-shapes-heading"
             className="font-serif text-lg font-medium text-ink"
           >
-            Browse by shape
+            {labels.browseByShape}
           </h2>
 
-          <p className="mt-1 text-xs text-slate">
-            Select one or more cuts to refine your collection.
-          </p>
+          <p className="mt-1 text-xs text-slate">{labels.shapeDescription}</p>
         </div>
 
         <span className="hidden font-mono text-[11px] uppercase tracking-[0.14em] text-muted sm:block">
-          Diamond shapes
+          {labels.diamondShapes}
         </span>
       </div>
 
       <nav
-        aria-label="Diamond shape filters"
+        aria-label={labels.shapeFilters}
         className="flex gap-2 overflow-x-auto border-b border-line pb-5 [scrollbar-width:thin]"
       >
         <Link
@@ -282,7 +271,7 @@ function ShapeNavigation({
             <Gem className="size-4" aria-hidden="true" />
           </div>
 
-          All shapes
+          {labels.allShapes}
         </Link>
 
         {DIAMOND_SHAPES.map((shape) => {
@@ -317,7 +306,7 @@ function ShapeNavigation({
                 <ShapeGlyph shape={shape.value} />
               </div>
 
-              {shape.label}
+              {labels.shapes[shape.value]}
             </Link>
           );
         })}
@@ -428,6 +417,7 @@ async function DiamondsCatalogPage({
   params,
   searchParams,
 }: DiamondsPageProps) {
+  const t = await getTranslations("Customer.Catalog");
   const { type } = await params;
   const rawSearch = await searchParams;
 
@@ -464,11 +454,20 @@ async function DiamondsCatalogPage({
     loadError =
       error instanceof Error
         ? error.message
-        : "Unable to load diamonds right now.";
+        : t("loadDiamondsError");
   }
 
   const activeOrigin = fixedOrigin ?? filters.origin;
-  const collection = getCollectionDetails(activeOrigin);
+  const collection = getCollectionDetails(activeOrigin, {
+    natural: { eyebrow: t("naturalEyebrow"), title: t("naturalTitle"), description: t("naturalDescription") },
+    lab: { eyebrow: t("labEyebrow"), title: t("labTitle"), description: t("labDescription") },
+    all: { eyebrow: t("allEyebrow"), title: t("allTitle"), description: t("allDescription") },
+  });
+  const shapeLabels = {
+    ROUND: t("shapeRound"), OVAL: t("shapeOval"), CUSHION: t("shapeCushion"),
+    EMERALD: t("shapeEmerald"), PEAR: t("shapePear"), PRINCESS: t("shapePrincess"),
+    RADIANT: t("shapeRadiant"), ASSCHER: t("shapeAsscher"), MARQUISE: t("shapeMarquise"), HEART: t("shapeHeart"),
+  } satisfies Record<Shape, string>;
   const basePath = segment ? `/diamonds/${segment}` : "/diamonds";
 
   return (
@@ -489,7 +488,7 @@ async function DiamondsCatalogPage({
                   href="/"
                   className="transition-colors hover:text-ink"
                 >
-                  Home
+                  {t("home")}
                 </Link>
               </li>
 
@@ -502,7 +501,7 @@ async function DiamondsCatalogPage({
                   href="/diamonds"
                   className="transition-colors hover:text-ink"
                 >
-                  Diamonds
+                  {t("diamonds")}
                 </Link>
               </li>
 
@@ -516,7 +515,7 @@ async function DiamondsCatalogPage({
                     aria-current="page"
                     className="font-medium text-ink"
                   >
-                    {activeOrigin === "NATURAL" ? "Natural" : "Lab-grown"}
+                    {activeOrigin === "NATURAL" ? t("natural") : t("labGrown")}
                   </li>
                 </>
               )}
@@ -547,6 +546,7 @@ async function DiamondsCatalogPage({
               activeOrigin={activeOrigin}
               filters={filters}
               view={view}
+              labels={{ allDiamonds: t("allDiamonds"), naturalCollection: t("naturalCollection"), labCollection: t("labCollection") }}
             />
           </header>
 
@@ -556,6 +556,7 @@ async function DiamondsCatalogPage({
             filters={filters}
             view={view}
             fixedOrigin={fixedOrigin}
+            labels={{ browseByShape: t("browseByShape"), shapeDescription: t("shapeDescription"), diamondShapes: t("diamondShapes"), shapeFilters: t("shapeFilters"), allShapes: t("allShapes"), shapes: shapeLabels }}
           />
 
           {/* Catalogue: filters on the left, results on the right */}
@@ -571,7 +572,7 @@ async function DiamondsCatalogPage({
             {/* Product results */}
             <section
               id="diamond-results"
-              aria-label="Diamond search results"
+              aria-label={t("diamondResults")}
               className="min-w-0 scroll-mt-24"
             >
               <ListingToolbar total={pageData?.totalItems ?? 0} />
@@ -611,12 +612,11 @@ async function DiamondsCatalogPage({
           <section className="flex flex-col justify-between gap-5 rounded-[1.4rem] border border-line bg-[var(--color-stone)] px-5 py-5 sm:flex-row sm:items-center sm:px-7">
             <div>
               <p className="font-serif text-lg font-medium text-ink">
-                Looking for something specific?
+                {t("lookingSpecific")}
               </p>
 
               <p className="mt-1 text-sm leading-6 text-slate">
-                Our team can help you compare diamonds and understand their
-                grading details.
+                {t("assistanceText")}
               </p>
             </div>
 
@@ -624,7 +624,7 @@ async function DiamondsCatalogPage({
               href="/contact"
               className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-line-dark bg-white px-5 text-xs font-semibold text-ink transition-colors hover:border-brand-accent hover:bg-[var(--brand-accent-muted)] sm:self-auto"
             >
-              Speak to our team
+              {t("speakToTeam")}
               <ArrowUpRight
                 className="size-3.5 text-brand-accent"
                 aria-hidden="true"

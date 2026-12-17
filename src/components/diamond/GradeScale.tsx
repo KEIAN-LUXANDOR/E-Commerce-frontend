@@ -1,4 +1,5 @@
 import { CLARITIES, COLORS } from "@/lib/catalog/labels";
+import { useTranslations } from "next-intl";
 import type { Clarity, DiamondColor } from "@/lib/types/product";
 import { cn } from "@/lib/utils";
 
@@ -9,58 +10,84 @@ const COLOUR_TINTS = ["#FFFFFF", "#FEFEFB", "#FCFBF5", "#FAF7EC", "#F8F3E2", "#F
 /** Clean (FL) to visibly included (I3). */
 const CLARITY_TINTS = ["#FFFFFF", "#FDFDFE", "#FAFBFC", "#F6F8FA", "#F1F4F7", "#ECEFF3", "#E5E9EE", "#DDE2E8", "#D3D9E0", "#C8CFD8", "#BCC4CE"];
 
-function clarityBand(value: Clarity): string {
-  if (value === "FL" || value === "IF") return "Flawless";
-  if (value.startsWith("VVS")) return "VVS";
-  if (value.startsWith("VS")) return "VS";
-  if (value.startsWith("SI")) return "SI";
-  return "Included";
+function clarityBand(value: Clarity, t: ReturnType<typeof useTranslations>): string {
+  if (value === "FL" || value === "IF") return t("clarityBandFlawless");
+  if (value.startsWith("VVS")) return t("clarityBandVvs");
+  if (value.startsWith("VS")) return t("clarityBandVs");
+  if (value.startsWith("SI")) return t("clarityBandSi");
+  return t("clarityBandIncluded");
 }
 
-function colourVerdict(color: DiamondColor): string {
+function colourVerdict(color: DiamondColor, t: ReturnType<typeof useTranslations>): string {
   const group = COLORS.find((c) => c.value === color)?.group;
-  if (group === "Colourless") return "Looks icy white, even next to other diamonds.";
-  if (group === "Near colourless") return "Looks white to most eyes, especially once set.";
-  return "Shows a soft, warm tint that some people prefer.";
+  if (group === "Colourless") return t("looksIceWhite");
+  if (group === "Near colourless") return t("looksWhite");
+  return t("warmTint");
 }
 
-function clarityVerdict(clarity: Clarity): string {
-  const band = clarityBand(clarity);
-  if (band === "Flawless") return "No marks, even under 10× magnification.";
-  if (band === "VVS") return "Marks are extremely hard to find, even with a jeweller’s loupe.";
-  if (band === "VS") return "Eye-clean: any marks need magnification to see.";
-  if (clarity === "SI1") return "Usually eye-clean; marks may show in larger stones.";
-  return "Some marks may be visible without magnification.";
+function clarityVerdict(clarity: Clarity, t: ReturnType<typeof useTranslations>): string {
+  const band = clarityBand(clarity, t);
+  if (band === t("clarityBandFlawless")) return t("clarityFlawless");
+  if (band === t("clarityBandVvs")) return t("clarityVvs");
+  if (band === t("clarityBandVs")) return t("clarityVs");
+  if (clarity === "SI1") return t("claritySi1");
+  return t("clarityIncluded");
 }
 
 /** Colour and clarity scales with this diamond's grade pinned, so shoppers see where it sits. */
 export function GradeScales({ color, clarity }: { color: DiamondColor; clarity: Clarity }) {
+  const t = useTranslations("Customer.Components");
   return (
     <div className="space-y-6">
       <Scale
-        title="Colour"
+        scaleLabel={t("scale")}
+        thisDiamondLabel={t("thisDiamond")}
+        thisOneLabel={t("thisOne")}
+        whatMeansLabel={t("whatMeans")}
+        thisDiamondA11y={t("thisDiamondA11y")}
+        title={t("colour")}
         selected={color}
-        selectedBand={COLORS.find((c) => c.value === color)?.group ?? ""}
-        verdict={colourVerdict(color)}
-        note="Graded from D (colourless) to M (faint warm tint). D–F look icy white; G–J look white to most eyes."
-        items={COLORS.map((c, i) => ({ value: c.value, label: c.label, band: shortColourBand(c.group), tint: COLOUR_TINTS[i] ?? "#FFFFFF" }))}
+        selectedBand={colorGroupLabel(COLORS.find((c) => c.value === color)?.group ?? "", t)}
+        verdict={colourVerdict(color, t)}
+        note={t("noteColourScale")}
+        items={COLORS.map((c, i) => ({ value: c.value, label: c.label, band: shortColourBand(c.group, t), tint: COLOUR_TINTS[i] ?? "#FFFFFF" }))}
       />
       <Scale
-        title="Clarity"
+        scaleLabel={t("scale")}
+        thisDiamondLabel={t("thisDiamond")}
+        thisOneLabel={t("thisOne")}
+        whatMeansLabel={t("whatMeans")}
+        thisDiamondA11y={t("thisDiamondA11y")}
+        title={t("clarity")}
         selected={clarity}
-        selectedBand={CLARITIES.find((c) => c.value === clarity)?.meaning ?? ""}
-        verdict={clarityVerdict(clarity)}
-        note="How few tiny natural marks the diamond has. VS2 and better usually look clean without magnification."
-        items={CLARITIES.map((c, i) => ({ value: c.value, label: c.label, band: clarityBand(c.value), tint: CLARITY_TINTS[i] ?? "#FFFFFF" }))}
+        selectedBand={clarityMeaningLabel(clarity, t)}
+        verdict={clarityVerdict(clarity, t)}
+        note={t("noteClarityScale")}
+        items={CLARITIES.map((c, i) => ({ value: c.value, label: c.label, band: clarityBand(c.value, t), tint: CLARITY_TINTS[i] ?? "#FFFFFF" }))}
       />
     </div>
   );
 }
 
-function shortColourBand(group: string): string {
-  if (group === "Colourless") return "Colourless";
-  if (group === "Near colourless") return "Near colourless";
-  return "Faint";
+function colorGroupLabel(group: string, t: ReturnType<typeof useTranslations>): string {
+  if (group === "Colourless") return t("colourGroupColourless");
+  if (group === "Near colourless") return t("colourGroupNearColourless");
+  return t("colourGroupFaintColour");
+}
+
+function shortColourBand(group: string, t: ReturnType<typeof useTranslations>): string {
+  if (group === "Colourless") return t("colourGroupColourless");
+  if (group === "Near colourless") return t("colourGroupNearColourless");
+  return t("colourGroupFaint");
+}
+
+function clarityMeaningLabel(clarity: Clarity, t: ReturnType<typeof useTranslations>): string {
+  if (clarity === "FL") return t("clarityMeaningFlawless");
+  if (clarity === "IF") return t("clarityMeaningInternallyFlawless");
+  if (clarity.startsWith("VVS")) return t("clarityMeaningVvs");
+  if (clarity.startsWith("VS")) return t("clarityMeaningVs");
+  if (clarity.startsWith("SI")) return t("clarityMeaningSi");
+  return t("clarityMeaningIncluded");
 }
 
 /** Consecutive items that share a band, e.g. D–F "Colourless" → one label spanning 3 columns. */
@@ -76,6 +103,11 @@ function bandsOf(items: ScaleItem[]): { band: string; span: number }[] {
 
 function Scale({
   title,
+  scaleLabel,
+  thisDiamondLabel,
+  thisOneLabel,
+  whatMeansLabel,
+  thisDiamondA11y,
   selected,
   selectedBand,
   verdict,
@@ -83,6 +115,11 @@ function Scale({
   items,
 }: {
   title: string;
+  scaleLabel: string;
+  thisDiamondLabel: string;
+  thisOneLabel: string;
+  whatMeansLabel: string;
+  thisDiamondA11y: string;
   selected: string;
   selectedBand: string;
   verdict: string;
@@ -95,9 +132,9 @@ function Scale({
   return (
     <figure className="rounded-2xl border border-line bg-white p-5">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate">{title} scale</span>
+        <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate">{title} {scaleLabel}</span>
         <span className="text-sm text-slate">
-          This diamond: <strong className="font-serif text-lg font-medium text-ink">{selected}</strong>
+          <span className="mr-1">{thisDiamondLabel}</span> <strong className="font-serif text-lg font-medium text-ink">{selected}</strong>
           {selectedBand && <span className="text-slate"> · {selectedBand}</span>}
         </span>
       </figcaption>
@@ -108,7 +145,7 @@ function Scale({
           <div key={item.value} className="flex justify-center">
             {item.value === selected && (
               <span className="flex flex-col items-center">
-                <span className="whitespace-nowrap rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">This one</span>
+                <span className="whitespace-nowrap rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">{thisOneLabel}</span>
                 <span className="h-0 w-0 border-x-[5px] border-t-[6px] border-x-transparent border-t-ink" />
               </span>
             )}
@@ -132,7 +169,7 @@ function Scale({
               )}
             >
               <span className={cn("block text-[9px] font-medium tracking-tight min-[400px]:text-[11px] sm:text-sm sm:tracking-normal", isThis ? "text-ink" : "text-ink-secondary")}>{item.label}</span>
-              {isThis && <span className="sr-only"> (this diamond)</span>}
+              {isThis && <span className="sr-only"> {thisDiamondA11y}</span>}
             </li>
           );
         })}
@@ -155,7 +192,7 @@ function Scale({
       </div>
 
       <p className="mt-4 rounded-xl bg-[#F5F0E8]/70 px-4 py-3 text-sm text-ink">
-        <span className="font-serif text-base italic">What this means: </span>
+        <span className="font-serif text-base italic">{whatMeansLabel} </span>
         {verdict}
       </p>
       <p className="mt-2 text-xs leading-relaxed text-slate">{note}</p>

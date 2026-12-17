@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
 import { resetPassword } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
@@ -9,6 +11,7 @@ import { showToast } from "@/lib/stores";
 import { Button } from "@/components/ui/button";
 
 export function ResetPasswordForm() {
+  const t = useTranslations("Customer.Auth");
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") || "";
@@ -24,10 +27,10 @@ export function ResetPasswordForm() {
 
     try {
       await resetPassword(token, password);
-      showToast("Password reset successfully", { tone: "success" });
+      showToast(t("resetTitle"), { tone: "success" });
       router.push("/login");
     } catch (err: unknown) {
-      setError(err instanceof ApiError ? (err.detail || "Failed to reset password") : "Failed to reset password");
+      setError(err instanceof ApiError ? (err.detail || t("unexpectedError")) : t("unexpectedError"));
     } finally {
       setLoading(false);
     }
@@ -42,7 +45,7 @@ export function ResetPasswordForm() {
       )}
       <div>
         <label htmlFor="resetpasswordform-f1" className="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
-          New Password
+          {t("newPassword")}
         </label>
         <input id="resetpasswordform-f1"
           type="password"
@@ -50,7 +53,7 @@ export function ResetPasswordForm() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="w-full h-12 rounded-lg border border-line bg-surface px-4 text-sm text-ink placeholder:text-muted focus:border-ink focus:outline-none transition-colors"
-          placeholder="Minimum 8 characters"
+          placeholder={t("minimumPassword")}
         />
       </div>
       <Button
@@ -60,7 +63,7 @@ export function ResetPasswordForm() {
         className="w-full shadow-md"
         rightIcon={!loading ? <ArrowRight className="size-4" /> : undefined}
       >
-        Reset Password
+        {t("resetPassword")}
       </Button>
     </form>
   );

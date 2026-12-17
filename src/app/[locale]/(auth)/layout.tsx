@@ -6,10 +6,12 @@
  * 6dee9ec5fc364791aed576f77449882d
  */
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
+import { getTranslations } from "next-intl/server";
 import { ShieldCheck, Lock } from "lucide-react";
 
-export default function AuthLayout({ children }: LayoutProps<"/">) {
+export default async function AuthLayout({ children }: LayoutProps<"/">) {
+  const t = await getTranslations("Customer.Auth");
   return (
     <div className="auth-shell relative isolate flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(233,239,234,0.9),transparent_38%),radial-gradient(circle_at_bottom_right,rgba(245,240,232,0.95),transparent_42%),var(--color-paper)] px-4 py-8 sm:px-6 sm:py-12">
       <div aria-hidden="true" className="pointer-events-none absolute left-[-8rem] top-[-8rem] size-72 rounded-full bg-platinum/60 blur-3xl" />
@@ -22,11 +24,11 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           className="group inline-flex flex-col items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-loupe)] focus-visible:ring-offset-4"
         >
           <span className="block font-mono text-[11px] uppercase leading-relaxed tracking-[0.18em] text-[var(--color-slate)] transition-colors group-hover:text-[var(--color-ink)]">
-            Keian Luxandor <span aria-hidden="true">&bull;</span> High Diamond Atelier
+            Keian Luxandor <span aria-hidden="true">&bull;</span> {t("highDiamondAtelier")}
           </span>
 
           <span className="mt-1 font-serif text-2xl font-normal leading-tight tracking-tight text-[var(--color-ink)] sm:text-[1.8rem]">
-            Private Client Portal
+            {t("privateClientPortal")}
           </span>
         </Link>
       </header>
@@ -38,7 +40,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
 
       {/* Security footer */}
       <footer
-        aria-label="Security information"
+        aria-label={t("securityInformation")}
         className="mt-6 flex w-full max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center font-mono text-[11px] uppercase leading-relaxed tracking-[0.14em] text-[var(--color-muted)] sm:mt-7 sm:text-[11px]"
       >
         <span className="inline-flex items-center gap-1.5">
@@ -46,7 +48,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
             aria-hidden="true"
             className="size-3.5 shrink-0 text-[var(--color-loupe)]"
           />
-          TLS 1.3 Encrypted
+          {t("tlsEncrypted")}
         </span>
 
         <span className="inline-flex items-center gap-1.5 sm:border-l sm:border-[var(--color-line-dark)] sm:pl-4">
@@ -54,7 +56,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
             aria-hidden="true"
             className="size-3.5 shrink-0 text-[var(--color-loupe)]"
           />
-          Secure Razorpay Payments
+          {t("secureRazorpayPayments")}
         </span>
       </footer>
     </div>

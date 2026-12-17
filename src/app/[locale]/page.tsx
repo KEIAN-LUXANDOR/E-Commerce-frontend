@@ -9,7 +9,7 @@ import {
   GemologistConciergeBand,
   HomeFAQ,
 } from "@/components/home/HomeSections";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import type { Banner } from "@/lib/types/catalog";

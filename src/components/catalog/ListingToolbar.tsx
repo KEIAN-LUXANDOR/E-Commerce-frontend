@@ -2,6 +2,7 @@
 "use client";
 
 import type { HTMLAttributes } from "react";
+import { useTranslations } from "next-intl";
 import {
   ChevronDown,
   LayoutGrid,
@@ -19,13 +20,13 @@ export interface ListingToolbarProps
   total?: number;
 }
 
-const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: "recommended", label: "Recommended" },
-  { value: "newest", label: "Newest arrivals" },
-  { value: "price_asc", label: "Price: low to high" },
-  { value: "price_desc", label: "Price: high to low" },
-  { value: "carat_asc", label: "Carat: low to high" },
-  { value: "carat_desc", label: "Carat: high to low" },
+const SORT_OPTIONS: { value: SortOption; key: string }[] = [
+  { value: "recommended", key: "recommended" },
+  { value: "newest", key: "newest" },
+  { value: "price_asc", key: "priceLowHigh" },
+  { value: "price_desc", key: "priceHighLow" },
+  { value: "carat_asc", key: "caratLowHigh" },
+  { value: "carat_desc", key: "caratHighLow" },
 ];
 
 export function ListingToolbar({
@@ -33,6 +34,7 @@ export function ListingToolbar({
   className,
   ...rest
 }: ListingToolbarProps) {
+  const t = useTranslations("Customer.Catalog");
   const {
     query,
     totalItems = 0,
@@ -62,13 +64,13 @@ export function ListingToolbar({
         </span>
 
         <span className="text-xs text-slate">
-          {displayTotal === 1 ? "diamond found" : "diamonds found"}
+          {displayTotal === 1 ? t("diamondFound") : t("diamondsFound")}
         </span>
 
         {isPending && (
           <LoaderCircle
             className="size-3.5 animate-spin text-brand-accent"
-            aria-label="Updating results"
+            aria-label={t("updatingResults")}
           />
         )}
       </div>
@@ -76,12 +78,12 @@ export function ListingToolbar({
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate">
-            Sort by
+            {t("sortBy")}
           </span>
 
           <span className="relative">
             <select
-              aria-label="Sort diamonds"
+              aria-label={t("sortDiamonds")}
               value={query.sort ?? "recommended"}
               onChange={(event) =>
                 update({
@@ -92,7 +94,7 @@ export function ListingToolbar({
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.key)}
                 </option>
               ))}
             </select>
@@ -106,13 +108,13 @@ export function ListingToolbar({
 
         <div
           role="group"
-          aria-label="Product display"
+          aria-label={t("productDisplay")}
           className="flex items-center gap-1 rounded-full border border-line bg-stone p-1"
         >
           <button
             type="button"
             onClick={() => setView("grid")}
-            aria-label="Grid view"
+            aria-label={t("gridView")}
             aria-pressed={view === "grid"}
             className={cn(
               buttonVariants({
@@ -128,7 +130,7 @@ export function ListingToolbar({
           <button
             type="button"
             onClick={() => setView("list")}
-            aria-label="List view"
+            aria-label={t("listView")}
             aria-pressed={view === "list"}
             className={cn(
               buttonVariants({

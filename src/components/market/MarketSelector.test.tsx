@@ -39,26 +39,34 @@ describe("MarketSelector", () => {
     vi.clearAllMocks();
   });
 
-  it("combines language and shopping region in one selector and preserves the current URL", async () => {
+  it("exposes exactly the nine approved language choices", () => {
+    const { container } = render(<MarketSelector compact />);
+    const details = container.querySelector("details");
+    fireEvent.click(details!.querySelector("summary")!);
+    const options = Array.from(screen.getByLabelText("Language").querySelectorAll("option"));
+    expect(options.map((option) => option.value)).toEqual([
+      "en", "es", "fr", "de", "ar", "zh-CN", "ja", "pt-BR", "it",
+    ]);
+  });
+
+  it("preserves the current path, query and hash when changing language", async () => {
     window.history.replaceState({}, "", "/diamonds?sort=price#shape");
     const { container } = render(<MarketSelector compact />);
     const details = container.querySelector("details");
 
     expect(details).not.toBeNull();
     fireEvent.click(details!.querySelector("summary")!);
-
     expect(details!.open).toBe(true);
-    expect(screen.getByLabelText("Language")).toBeInTheDocument();
     expect(screen.getByLabelText("Shopping region")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Language"), {
-      target: { value: "de" },
+      target: { value: "pt-BR" },
     });
 
     await waitFor(() => {
       expect(mocks.replace).toHaveBeenCalledWith(
         "/diamonds?sort=price#shape",
-        { locale: "de" },
+        { locale: "pt-BR" },
       );
     });
   });

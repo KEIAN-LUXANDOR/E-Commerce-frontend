@@ -1,6 +1,7 @@
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { ArrowUpRight } from "lucide-react";
 
 import { SaveButton } from "@/components/product/SaveButton";
@@ -27,13 +28,19 @@ export function ProductCard({
   compact = false,
   priority = false,
 }: ProductCardProps) {
+  const t = useTranslations("Customer.Components");
+  const catalogT = useTranslations("Customer.Catalog");
   const variant = mainVariant(product);
   const image = product.images[0];
 
   const title = shortTitle(product);
   const subtitle = gradeLine(product) || product.description;
-  const certification = originLine(product);
-  const shape = productShape(product).replace(/_/g, " ");
+  const certification = product.diamond?.origin
+    ? `${product.diamond.origin === "LAB_GROWN" ? t("labGrown") : t("natural")} ${t("diamond").toLowerCase()}`
+    : originLine(product);
+  const shapeValue = productShape(product).toLowerCase();
+  const shapeKey = ({ round: "shapeRound", oval: "shapeOval", cushion: "shapeCushion", emerald: "shapeEmerald", pear: "shapePear", princess: "shapePrincess", radiant: "shapeRadiant", asscher: "shapeAsscher", marquise: "shapeMarquise", heart: "shapeHeart" } as const)[shapeValue as "round" | "oval" | "cushion" | "emerald" | "pear" | "princess" | "radiant" | "asscher" | "marquise" | "heart"];
+  const shape = shapeKey ? catalogT(shapeKey) : productShape(product).replace(/_/g, " ");
 
   const href = productHref(product.slug);
   const crossedOutPrice = compareAtPaise(variant);
@@ -52,7 +59,7 @@ export function ProductCard({
       <div className="relative isolate w-full overflow-hidden bg-stone">
         <Link
           href={href}
-          aria-label={`View ${title}`}
+          aria-label={`${t("viewDiamondDetails")}: ${title}`}
           className="relative block aspect-square w-full overflow-hidden"
         >
           {image ? (
@@ -165,13 +172,13 @@ export function ProductCard({
           {/* Right: price consistently aligned to bottom */}
           <div className="flex min-w-0 flex-col items-end justify-end pb-0.5 text-right">
             <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-slate">
-              Price
+              {t("price")}
             </p>
 
             <p className="whitespace-nowrap font-serif text-base leading-tight tracking-tight text-ink sm:text-xl">
               {variant
                 ? formatPrice(variant.pricePaise)
-                : "On request"}
+                : t("onRequest")}
             </p>
 
             {crossedOutPrice !== null ? (
@@ -187,12 +194,12 @@ export function ProductCard({
         {/* Consistent footer position */}
         <div className="mt-5 flex min-h-[3.25rem] items-center justify-between gap-2 border-t border-line/80 pt-3">
           <span className="whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.14em] text-slate sm:text-[11px] sm:tracking-[0.18em]">
-            View diamond details
+            {t("viewDiamondDetails")}
           </span>
 
           <Link
             href={href}
-            aria-label={`Explore ${title}`}
+            aria-label={`${t("viewDiamondDetails")}: ${title}`}
             className={[
               "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
               "border border-line-dark/20 bg-white text-ink",

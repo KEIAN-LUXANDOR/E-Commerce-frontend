@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { Search, Heart, ShoppingBag, Menu, X } from "lucide-react";
 import { AccountLink } from "@/components/layout/AccountLink";

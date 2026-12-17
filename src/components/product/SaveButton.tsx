@@ -1,6 +1,7 @@
 "use client";
 
 import { Heart } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useWishlist } from "@/lib/shop/wishlist";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,7 @@ export interface SaveButtonProps {
 }
 
 export function SaveButton({ productId, variant = "icon", className, labels }: SaveButtonProps) {
+  const t = useTranslations("Customer.Components");
   const { has, toggle } = useWishlist();
   const isSaved = has(productId);
 
@@ -34,7 +36,7 @@ export function SaveButton({ productId, variant = "icon", className, labels }: S
         <Heart
           className={cn("h-4 w-4 transition-colors", isSaved ? "fill-ink text-ink" : "text-ink")}
         />
-        <span>{isSaved ? labels?.saved ?? "Saved" : labels?.save ?? "Save"}</span>
+        <span>{isSaved ? labels?.saved ?? t("saved") : labels?.save ?? t("save")}</span>
       </button>
     );
   }
@@ -50,7 +52,7 @@ export function SaveButton({ productId, variant = "icon", className, labels }: S
         "flex h-8 w-8 items-center justify-center rounded-full bg-surface/70 hover:bg-surface transition-colors focus:outline-none focus:ring-1 focus:ring-loupe",
         className
       )}
-      aria-label={isSaved ? labels?.remove ?? "Remove from wishlist" : labels?.save ?? "Save to wishlist"}
+      aria-label={isSaved ? labels?.remove ?? t("removeFromWishlist") : labels?.save ?? t("saveToWishlist")}
       aria-pressed={isSaved}
     >
       <Heart

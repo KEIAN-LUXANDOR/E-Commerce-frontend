@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { getProducts } from "@/lib/api/products";
 import { parseShopParams, toApiSearch } from "@/lib/catalog/query";
 import { parseDiamondSearchText } from "@/lib/catalog/search-text";
@@ -16,13 +17,14 @@ interface SearchPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default function SearchPage(props: SearchPageProps) {
+export default async function SearchPage(props: SearchPageProps) {
+  const t = await getTranslations("Customer.Pages");
   return (
     <Suspense
       fallback={
         <div className="page py-8 sm:py-12" aria-busy="true">
-          <p className="eyebrow">Search</p>
-          <p role="status" className="mt-1 text-sm text-slate">Loading search results...</p>
+          <p className="eyebrow">{t("searchDiamonds")}</p>
+          <p role="status" className="mt-1 text-sm text-slate">{t("loadingSearch")}</p>
         </div>
       }
     >
@@ -32,15 +34,16 @@ export default function SearchPage(props: SearchPageProps) {
 }
 
 const POPULAR_SEARCH_SUGGESTIONS = [
-  { label: "1.0 Carat Round Brilliant", href: "/search?q=1+ct+round" },
-  { label: "Oval F Colour VVS1", href: "/search?q=oval+F+VVS1" },
-  { label: "Lab-Grown Emerald Cut", href: "/diamonds/lab-grown?shape=EMERALD" },
-  { label: "Natural Certified Solitaires", href: "/diamonds/natural" },
-  { label: "D Colour Flawless Grade", href: "/search?q=D+colour+flawless" },
-  { label: "Quick-Ship Diamonds", href: "/diamonds?quickShip=1" },
-];
+  { key: "searchSuggestionRound", href: "/search?q=1+ct+round" },
+  { key: "searchSuggestionOval", href: "/search?q=oval+F+VVS1" },
+  { key: "searchSuggestionLabEmerald", href: "/diamonds/lab-grown?shape=EMERALD" },
+  { key: "searchSuggestionNatural", href: "/diamonds/natural" },
+  { key: "searchSuggestionFlawless", href: "/search?q=D+colour+flawless" },
+  { key: "searchSuggestionQuickShip", href: "/diamonds?quickShip=1" },
+] as const;
 
 async function SearchResultsPage({ searchParams }: SearchPageProps) {
+  const t = await getTranslations("Customer.Pages");
   const rawSearch = await searchParams;
   
   const rawQ = typeof rawSearch.q === "string" ? rawSearch.q.trim() : "";
@@ -62,7 +65,7 @@ async function SearchResultsPage({ searchParams }: SearchPageProps) {
   try {
     pageData = await getProducts(apiQueryString);
   } catch (err) {
-    loadError = err instanceof Error ? err.message : "Could not load search results.";
+    loadError = err instanceof Error ? err.message : t("searchLoadError");
   }
 
   const hasItems = pageData && pageData.items.length > 0;
@@ -76,9 +79,9 @@ async function SearchResultsPage({ searchParams }: SearchPageProps) {
     >
       <div className="page py-8 sm:py-12 space-y-8">
         <div className="border-b border-line pb-6 space-y-4">
-          <p className="eyebrow">Search Catalogue</p>
+          <p className="eyebrow">{t("searchCatalogue")}</p>
           <h1 className="text-2xl sm:text-3xl font-serif font-medium text-ink">
-            {rawQ ? `Results for “${rawQ}”` : "Search Diamonds"}
+            {rawQ ? t("searchResultsFor", { query: rawQ }) : t("searchDiamonds")}
           </h1>
           <div className="max-w-md">
             <SearchBox />
@@ -93,25 +96,25 @@ async function SearchResultsPage({ searchParams }: SearchPageProps) {
           ) : !hasItems ? (
             <div className="rounded-2xl border border-line bg-surface p-8 sm:p-12 space-y-6 max-w-2xl mx-auto mt-8 text-center shadow-xs">
               <div className="space-y-2">
-                <h2 className="text-xl font-serif font-medium text-ink">No matching diamonds found</h2>
+                <h2 className="text-xl font-serif font-medium text-ink">{t("noMatchingDiamonds")}</h2>
                 <p className="text-xs text-slate leading-relaxed max-w-md mx-auto">
-                  We couldn&apos;t find loose stones matching your exact criteria. Try searching by shape, carat, or grade (e.g., &ldquo;1.5 ct oval lab F VS1&rdquo;) or explore popular curated collections below.
+                  {t("searchNoMatchesDescription")}
                 </p>
               </div>
 
               <div className="pt-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-ink mb-3 flex items-center justify-center gap-1.5">
                   <Sparkles className="size-3.5 text-brand-accent" />
-                  Popular Diamond Searches
+                  {t("popularDiamondSearches")}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   {POPULAR_SEARCH_SUGGESTIONS.map((tag) => (
                     <Link
-                      key={tag.label}
+                      key={tag.key}
                       href={tag.href}
                       className="rounded-lg border border-line bg-stone px-3.5 py-2 text-xs font-medium text-ink hover:border-slate hover:bg-surface transition-all shadow-2xs"
                     >
-                      {tag.label}
+                      {t(tag.key)}
                     </Link>
                   ))}
                 </div>
@@ -120,7 +123,7 @@ async function SearchResultsPage({ searchParams }: SearchPageProps) {
               <div className="pt-4 border-t border-line/60">
                 <Link href="/diamonds">
                   <Button size="lg" className="shadow-md" rightIcon={<ArrowRight className="size-4" />}>
-                    Browse Full Catalogue
+                    {t("browseFullCatalogue")}
                   </Button>
                 </Link>
               </div>

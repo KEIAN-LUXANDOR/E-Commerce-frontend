@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Check,
   MapPin,
@@ -58,8 +59,10 @@ const FOCUS_RING =
 
 export function OrderStatusBadge({
   status,
+  label,
 }: {
   status: OrderStatus;
+  label?: string;
 }) {
   return (
     <span
@@ -71,7 +74,7 @@ export function OrderStatusBadge({
       )}
     >
       <span className="size-1.5 shrink-0 rounded-full bg-current" />
-      {ORDER_STATUS_LABEL[status]}
+      {label ?? ORDER_STATUS_LABEL[status]}
     </span>
   );
 }
@@ -81,8 +84,8 @@ export function OrderStatusBadge({
 /* -------------------------------------------------------------------------- */
 
 /** "12 Nov 2026, 4:05 pm" in India time. */
-export function formatDateTime(iso: string): string {
-  return new Intl.DateTimeFormat("en-IN", {
+export function formatDateTime(iso: string, locale = "en-IN"): string {
+  return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -92,8 +95,8 @@ export function formatDateTime(iso: string): string {
   }).format(new Date(iso));
 }
 
-export function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-IN", {
+export function formatDate(iso: string, locale = "en-IN"): string {
+  return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -109,9 +112,9 @@ const STEPS: {
   status: OrderStatus;
   label: string;
 }[] = [
-  { status: "PAID", label: "Order confirmed" },
-  { status: "SHIPPED", label: "On its way" },
-  { status: "DELIVERED", label: "Delivered" },
+  { status: "PAID", label: "orderConfirmedStep" },
+  { status: "SHIPPED", label: "onItsWay" },
+  { status: "DELIVERED", label: "delivered" },
 ];
 
 export function OrderProgress({
@@ -119,6 +122,7 @@ export function OrderProgress({
 }: {
   status: OrderStatus;
 }) {
+  const t = useTranslations("Customer.Orders");
   if (
     status === "PENDING_PAYMENT" ||
     status === "CANCELLED" ||
@@ -156,11 +160,11 @@ export function OrderProgress({
 
           <div className="min-w-0">
             <h3 className="text-base font-bold tracking-tight text-[#29251F] sm:text-lg">
-              Your delivery journey
+              {t("progressTitle")}
             </h3>
 
             <p className="mt-0.5 text-xs leading-relaxed text-[#62594C] sm:text-sm">
-              Follow your order every step of the way
+              {t("progressDescription")}
             </p>
           </div>
         </div>
@@ -169,7 +173,7 @@ export function OrderProgress({
 
         <ol
           className="relative grid grid-cols-3 gap-1"
-          aria-label="Order progress"
+          aria-label={t("progressTitle")}
         >
           {/* Background connector */}
 
@@ -226,7 +230,7 @@ export function OrderProgress({
                       : "text-[#766D60]",
                   )}
                 >
-                  {step.label}
+                  {t(step.label)}
                 </p>
 
                 {current && (
@@ -238,7 +242,7 @@ export function OrderProgress({
                       "text-[9px] font-bold uppercase tracking-wider text-[#66502D]",
                     )}
                   >
-                    Current stage
+                    {t("currentStage")}
                   </span>
                 )}
               </li>
@@ -262,6 +266,7 @@ export function PaymentCountdown({
   expiresAt: string;
   onExpire?: () => void;
 }) {
+  const t = useTranslations("Customer.Orders");
   const [left, setLeft] = useState(
     () => new Date(expiresAt).getTime() - Date.now(),
   );
@@ -309,7 +314,7 @@ export function PaymentCountdown({
         )}
       >
         <Clock3 className="size-4 shrink-0" />
-        Payment time expired
+        {t("paymentTimeExpired")}
       </span>
     );
   }
@@ -343,6 +348,7 @@ export function OrderItems({
 }: {
   items: OrderItem[];
 }) {
+  const t = useTranslations("Customer.Orders");
   return (
     <section
       className={cn(
@@ -357,11 +363,11 @@ export function OrderItems({
       <div className="mb-5 flex items-center justify-between gap-3 sm:mb-6">
         <div className="min-w-0">
           <h3 className="text-base font-bold tracking-tight text-[#29251F] sm:text-lg">
-            Your jewellery
+            {t("yourJewellery")}
           </h3>
 
           <p className="mt-1 text-xs text-[#62594C] sm:text-sm">
-            Carefully selected for you
+            {t("carefullySelected")}
           </p>
         </div>
 
@@ -447,7 +453,7 @@ export function OrderItems({
 
                 <div className="mt-2.5 inline-flex max-w-full items-center rounded-lg border border-[#E4D9C6] bg-[#F0E9DC] px-2.5 py-1.5">
                   <span className="truncate text-[10px] font-bold uppercase tracking-[0.08em] text-[#5E5140]">
-                    Stock No. {item.sku}
+                    {t("stockNumber", { sku: item.sku })}
                   </span>
                 </div>
               </div>
@@ -466,7 +472,7 @@ export function OrderItems({
               )}
             >
               <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#62594C]">
-                Item price
+                {t("itemPrice")}
               </span>
 
               <p className="text-sm font-bold tabular-nums text-[#5E4728] sm:text-base">
@@ -489,6 +495,7 @@ export function AddressBlock({
 }: {
   address: ShippingAddress;
 }) {
+  const t = useTranslations("Customer.Orders");
   return (
     <section
       className={cn(
@@ -516,18 +523,18 @@ export function AddressBlock({
 
     <div className="min-w-0 flex-1">
       <h3 className="whitespace-nowrap text-sm font-bold leading-snug tracking-tight text-[#29251F] sm:text-base">
-        Delivery address
+        {t("deliveryAddress")}
       </h3>
 
       <p className="mt-1 whitespace-nowrap text-[10px] leading-snug text-[#62594C] sm:text-xs">
-        Where your order will arrive
+        {t("whereOrderArrives")}
       </p>
     </div>
   </div>
 
   <div className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-1.5 text-[8px] font-bold leading-none text-emerald-900 sm:gap-1.5 sm:px-2.5 sm:text-[10px]">
     <ShieldCheck className="size-3 shrink-0 sm:size-3.5" />
-    <span>Secure</span>
+    <span>{t("secure")}</span>
   </div>
 </div>
 
@@ -546,7 +553,7 @@ export function AddressBlock({
             )}
 
             {address.landmark && (
-              <p>Near {address.landmark}</p>
+              <p>{t("near")} {address.landmark}</p>
             )}
 
             <p className="font-semibold text-[#29251F]">
@@ -564,7 +571,7 @@ export function AddressBlock({
 
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#756B5D]">
-                Contact number
+                {t("contactNumber")}
               </p>
 
               <p className="mt-0.5 text-sm font-bold text-[#29251F]">

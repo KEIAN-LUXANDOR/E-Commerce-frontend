@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Trash2 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useWishlist } from "@/lib/shop/wishlist";
 import { getWishlist } from "@/lib/api/wishlist";
 import { fetchProducts } from "@/lib/api/products-browser";
@@ -11,6 +12,7 @@ import { sessionStore } from "@/lib/session";
 import type { Product } from "@/lib/types/product";
 
 export function WishlistView() {
+  const t = useTranslations("Customer.Wishlist");
   const { ids, toggle } = useWishlist();
   const session = sessionStore.useSession();
   const [loaded, setLoaded] = useState<{ key: string; products: Product[]; error?: string }>();
@@ -39,7 +41,7 @@ export function WishlistView() {
         if (active) setLoaded({
           key,
           products: [],
-          error: cause instanceof Error ? cause.message : "Could not load saved diamonds.",
+          error: cause instanceof Error ? cause.message : t("couldNotLoad"),
         });
       }
     };
@@ -53,17 +55,17 @@ export function WishlistView() {
   if (!ids || ids.length === 0) {
     return (
       <div className="border border-line bg-surface p-12 text-center">
-        <p className="font-serif text-xl">Your wishlist is empty</p>
-        <p className="mt-2 text-sm text-slate">Save diamonds with the heart icon to view them later.</p>
+        <p className="font-serif text-xl">{t("emptyTitle")}</p>
+        <p className="mt-2 text-sm text-slate">{t("emptyDescription")}</p>
         <Link href="/diamonds" className="btn btn-primary mt-6 inline-block">
-          Explore Diamonds
+          {t("title")}
         </Link>
       </div>
     );
   }
 
   if (session.status === "loading" || loaded?.key !== key) {
-    return <p role="status" className="text-sm text-slate">Loading saved diamonds…</p>;
+    return <p role="status" className="text-sm text-slate">{t("loading")}</p>;
   }
   if (loaded.error) return <p role="alert" className="text-sm text-out">{loaded.error}</p>;
 
@@ -78,12 +80,12 @@ export function WishlistView() {
                 {product.name}
               </Link>
             ) : (
-              <span className="text-sm text-slate">Diamond no longer available</span>
+              <span className="text-sm text-slate">{t("noLongerAvailable")}</span>
             )}
             <button 
               onClick={() => toggle(id, "remove")} 
               className="text-out hover:opacity-80 p-2 transition-opacity"
-              aria-label="Remove item"
+              aria-label={t("removeItem")}
             >
               <Trash2 className="h-4 w-4" />
             </button>

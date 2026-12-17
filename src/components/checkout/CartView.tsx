@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Trash2, ArrowRight, ShoppingBag, Loader2 } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { useCart, fetchServerCart, removeFromCart } from "@/lib/shop/cart";
@@ -21,6 +22,7 @@ interface CartLineItem {
 }
 
 export function CartView({ compact = false }: { compact?: boolean }) {
+  const t = useTranslations("Customer.Cart");
   const { countryCode } = useMarket();
   const cart = useCart();
   const session = sessionStore.useSession();
@@ -80,7 +82,7 @@ export function CartView({ compact = false }: { compact?: boolean }) {
   if (!mounted) {
     return (
       <div className="flex items-center justify-center p-12 text-slate">
-        <Loader2 className="h-6 w-6 animate-spin text-ink" aria-label="Loading cart" />
+        <Loader2 className="h-6 w-6 animate-spin text-ink" aria-label={t("title")} />
       </div>
     );
   }
@@ -105,12 +107,12 @@ export function CartView({ compact = false }: { compact?: boolean }) {
           <ShoppingBag className="h-7 w-7 text-slate stroke-[1.5]" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="font-serif text-2xl text-ink">Your cart is empty</h2>
-          <p className="mt-1 text-sm text-slate">You haven&apos;t added any diamonds to your cart yet.</p>
+          <h2 className="font-serif text-2xl text-ink">{t("emptyTitle")}</h2>
+          <p className="mt-1 text-sm text-slate">{t("emptyDescription")}</p>
         </div>
         <div className="pt-2">
           <Link href="/diamonds">
-            <Button size="lg">Explore Certified Diamonds</Button>
+            <Button size="lg">{t("exploreCertified")}</Button>
           </Link>
         </div>
       </div>
@@ -138,7 +140,7 @@ export function CartView({ compact = false }: { compact?: boolean }) {
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-line bg-stone">
                     <Image
                       src={primaryImage}
-                      alt={product?.name ?? "Certified Diamond"}
+                      alt={product?.name ?? t("certifiedDiamond")}
                       fill
                       unoptimized
                       sizes="80px"
@@ -151,13 +153,13 @@ export function CartView({ compact = false }: { compact?: boolean }) {
                       href={product ? productHref(product.slug) : "/diamonds"}
                       className="font-medium text-ink hover:underline text-base block font-serif tracking-tight"
                     >
-                      {product ? shortTitle(product) : `Diamond Variant`}
+                      {product ? shortTitle(product) : t("diamondVariant")}
                     </Link>
                     <p className="mt-0.5 font-mono text-xs text-slate">
-                      {product?.diamond ? gradeLine(product) : "Certified Solitaire"}
+                      {product?.diamond ? gradeLine(product) : t("certifiedSolitaire")}
                     </p>
                     {!line.available && (
-                      <p className="mt-1 text-xs font-semibold text-out">Currently Unavailable</p>
+                      <p className="mt-1 text-xs font-semibold text-out">{t("currentlyUnavailable")}</p>
                     )}
                   </div>
                 </div>
@@ -167,14 +169,14 @@ export function CartView({ compact = false }: { compact?: boolean }) {
                     <p className="font-mono text-lg font-bold text-ink">
                       {linePrice !== null ? formatPrice(linePrice) : "—"}
                     </p>
-                    <p className="font-mono text-[11px] text-muted uppercase">1 Piece</p>
+                    <p className="font-mono text-[11px] text-muted uppercase">{t("piece")}</p>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => handleRemove(line.variantId)}
                     disabled={removingId === line.variantId}
-                    aria-label="Remove item from cart"
+                    aria-label={t("removeItem")}
                     className="p-2 text-slate hover:text-out transition-colors disabled:opacity-40 rounded-lg hover:bg-stone"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -188,23 +190,23 @@ export function CartView({ compact = false }: { compact?: boolean }) {
 
       {/* Summary Card */}
       <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-xs space-y-4">
-        <h3 className="font-serif text-xl text-ink">Order Summary</h3>
+        <h3 className="font-serif text-xl text-ink">{t("orderSummary")}</h3>
 
         <div className="space-y-2.5 text-sm text-slate border-b border-line pb-4">
           <div className="flex justify-between">
-            <span>Items ({itemCount})</span>
+            <span>{t("items", { count: itemCount })}</span>
             <span className="font-mono text-ink">{formatPrice(subtotalPaise)}</span>
           </div>
           <div className="flex justify-between gap-3">
             {countryCode === "IN" ? (
               <>
-                <span>Delivery within India</span>
-                <span className="text-ok font-semibold">Complimentary</span>
+                <span>{t("deliveryIndia")}</span>
+                <span className="text-ok font-semibold">{t("complimentary")}</span>
               </>
             ) : (
               <>
-                <span>International delivery</span>
-                <span className="text-slate font-semibold">Quote required</span>
+                <span>{t("internationalDelivery")}</span>
+                <span className="text-slate font-semibold">{t("quoteRequired")}</span>
               </>
             )}
           </div>
@@ -212,21 +214,21 @@ export function CartView({ compact = false }: { compact?: boolean }) {
 
         <div className="flex justify-between items-baseline pt-1">
           <span className="font-medium text-ink text-base">
-            {countryCode === "IN" ? "Total Amount" : "Cart subtotal"}
+            {countryCode === "IN" ? t("totalAmount") : t("subtotal")}
           </span>
           <span className="font-mono text-2xl font-bold text-ink">{formatPrice(subtotalPaise)}</span>
         </div>
         {countryCode === "IN" ? (
-          <p className="text-xs text-muted">Applicable domestic GST is reflected in the order total.</p>
+          <p className="text-xs text-muted">{t("gstNote")}</p>
         ) : (
           <p className="text-xs leading-relaxed text-muted">
-            This is a merchandise subtotal, not a final landed-cost quote. International shipping, import duties and destination taxes must be confirmed before payment.
+            {t("internationalCostNote")}
           </p>
         )}
 
         {hasUnavailableItems && (
           <div className="rounded-lg bg-out/10 border border-out/30 p-3 text-xs text-out">
-            Some items in your cart are currently unavailable. Please remove them to proceed with checkout.
+            {t("unavailableNotice")}
           </div>
         )}
 
@@ -239,7 +241,7 @@ export function CartView({ compact = false }: { compact?: boolean }) {
                 className="w-full shadow-md"
                 rightIcon={<ArrowRight className="h-4 w-4" />}
               >
-                Proceed to Checkout
+                {t("proceedCheckout")}
               </Button>
             </Link>
           </div>

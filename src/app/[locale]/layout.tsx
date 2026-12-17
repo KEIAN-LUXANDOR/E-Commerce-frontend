@@ -23,7 +23,7 @@ export const viewport: Viewport = {
   themeColor: "#1F3A32",
 };
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
     default: `${site.name} — ${site.tagline}`,
@@ -32,7 +32,6 @@ export const metadata: Metadata = {
   description: site.description,
   openGraph: {
     type: "website",
-    locale: "en_US",
     siteName: site.name,
     title: `${site.name} — ${site.tagline}`,
     description: site.description,
@@ -54,6 +53,33 @@ export const metadata: Metadata = {
   },
 };
 
+const OPEN_GRAPH_LOCALES: Record<string, string> = {
+  en: "en_US",
+  es: "es_ES",
+  fr: "fr_FR",
+  de: "de_DE",
+  ar: "ar_SA",
+  "zh-CN": "zh_CN",
+  ja: "ja_JP",
+  "pt-BR": "pt_BR",
+  it: "it_IT",
+};
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return {
+    ...baseMetadata,
+    openGraph: {
+      ...baseMetadata.openGraph,
+      locale: OPEN_GRAPH_LOCALES[locale] ?? OPEN_GRAPH_LOCALES.en,
+    },
+  };
+}
+
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
@@ -73,7 +99,7 @@ export default async function RootLayout({
   const t = await getTranslations("Navigation");
 
   return (
-    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className="overflow-x-clip">
+    <html lang={locale} dir="ltr" className="overflow-x-clip">
       <body className="min-h-screen min-h-[100dvh] overflow-x-clip flex flex-col bg-paper text-ink font-sans antialiased selection:bg-loupe/15 selection:text-ink">
         <NextIntlClientProvider messages={messages}>
         <MarketProvider>

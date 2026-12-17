@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { Truck } from "lucide-react";
 import { isEnabled } from "@/config/features";
 import { checkPincode, type PincodeResult } from "@/lib/api/support";
@@ -8,7 +9,7 @@ import { site } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import { useMarket } from "@/components/market/MarketProvider";
 import type { MarketCountry } from "@/lib/market/countries";
-import { getPostalCodeLabel, getPostalCodePlaceholder, validatePostalCode } from "@/lib/market/address-validation";
+import { getPostalCodePlaceholder, validatePostalCode } from "@/lib/market/address-validation";
 import { cn } from "@/lib/utils";
 
 interface PincodeCheckPanelProps {
@@ -19,6 +20,7 @@ interface PincodeCheckPanelProps {
 
 /** Country-specific panel; changing country remounts it and clears stale input/results. */
 function PincodeCheckPanel({ country, countryCode, hydrated }: PincodeCheckPanelProps) {
+  const t = useTranslations("Customer.Components");
   const [postalCode, setPostalCode] = useState("");
   const [result, setResult] = useState<PincodeResult>();
   const [error, setError] = useState<string>();
@@ -28,7 +30,7 @@ function PincodeCheckPanel({ country, countryCode, hydrated }: PincodeCheckPanel
     return (
       <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-sm text-slate shadow-xs">
         <Truck className="size-5 shrink-0 text-brand-accent" aria-hidden="true" />
-        <span>Preparing delivery options…</span>
+        <span>{t("preparingDeliveryOptions")}</span>
       </div>
     );
   }
@@ -38,7 +40,7 @@ function PincodeCheckPanel({ country, countryCode, hydrated }: PincodeCheckPanel
       <div className="flex gap-3 rounded-xl border border-line bg-surface p-4 text-sm shadow-xs">
         <Truck className="mt-0.5 size-5 shrink-0 text-brand-accent" aria-hidden />
         <p className="text-xs leading-relaxed text-slate">
-          <strong className="font-semibold text-ink">Delivery to {country.name}.</strong> Contact our atelier to confirm destination eligibility and an insured delivery estimate.
+          <strong className="font-semibold text-ink">{t("deliveryToCountry", { country: country.name })}</strong> {t("contactAtelierDelivery")}
         </p>
       </div>
     );
@@ -59,7 +61,7 @@ function PincodeCheckPanel({ country, countryCode, hydrated }: PincodeCheckPanel
     try {
       setResult(await checkPincode(postalCode, countryCode));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "We couldn't verify delivery to this destination.");
+      setError(caught instanceof Error ? caught.message : t("deliveryUnavailable"));
     } finally {
       setBusy(false);
     }
@@ -71,11 +73,11 @@ function PincodeCheckPanel({ country, countryCode, hydrated }: PincodeCheckPanel
         <div className="flex items-start gap-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-accent-muted/60 text-ink"><Truck className="size-4" /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink">Check delivery to {country.name}</p>
-            <p className="mt-1 text-xs leading-relaxed text-slate">Enter your postal code to check destination availability and the estimated delivery window.</p>
+            <p className="text-sm font-semibold text-ink">{t("checkDeliveryTo", { country: country.name })}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate">{t("enterPostalCode")}</p>
           </div>
         </div>
-        <label htmlFor="delivery-postal-code" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-slate">{getPostalCodeLabel(countryCode)}</label>
+        <label htmlFor="delivery-postal-code" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-slate">{t("postalCode")}</label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="delivery-postal-code"
@@ -94,14 +96,14 @@ function PincodeCheckPanel({ country, countryCode, hydrated }: PincodeCheckPanel
             aria-describedby="delivery-postal-result"
           />
           <Button type="submit" size="sm" disabled={busy} isLoading={busy} className="min-w-28 shadow-xs">
-            {busy ? "Checking…" : "Check delivery"}
+            {busy ? t("checking") : t("checkDelivery")}
           </Button>
         </div>
         <p id="delivery-postal-result" aria-live="polite" className="text-xs">
           {error && <span className="font-medium text-out">{error}</span>}
-          {result?.serviceable && <span className="font-medium text-ok">Delivery is available to {result.city ?? result.pincode}.</span>}
-          {result && !result.serviceable && <span className="font-medium text-out">Delivery could not be confirmed for this postal code. Please contact our concierge.</span>}
-          {!result && !error && <span className="text-slate">Destination: {country.name} · {site.returnDays}-day returns policy</span>}
+          {result?.serviceable && <span className="font-medium text-ok">{t("deliveryAvailableTo", { destination: result.city ?? result.pincode })}</span>}
+          {result && !result.serviceable && <span className="font-medium text-out">{t("deliveryUnavailable")}</span>}
+          {!result && !error && <span className="text-slate">{t("destination", { country: country.name })} · {t("returnsPolicyDays", { days: site.returnDays })}</span>}
         </p>
       </form>
 
@@ -109,11 +111,11 @@ function PincodeCheckPanel({ country, countryCode, hydrated }: PincodeCheckPanel
         <div className="min-h-0 overflow-hidden">
           {result?.serviceable && (
             <div className="border-t border-line bg-brand-accent-muted/20 px-4 py-3 sm:px-5">
-              <p className="text-sm font-semibold text-ink">Estimated delivery</p>
+              <p className="text-sm font-semibold text-ink">{t("estimatedDelivery")}</p>
               {result.minDays != null && result.maxDays != null ? (
-                <p className="mt-1 text-xs text-slate">{result.minDays}–{result.maxDays} working days after dispatch.</p>
+                <p className="mt-1 text-xs text-slate">{t("workingDaysAfterDispatch", { min: result.minDays, max: result.maxDays })}</p>
               ) : (
-                <p className="mt-1 text-xs text-slate">The destination is serviceable. The delivery window will be confirmed with your order.</p>
+                <p className="mt-1 text-xs text-slate">{t("windowConfirmed")}</p>
               )}
             </div>
           )}

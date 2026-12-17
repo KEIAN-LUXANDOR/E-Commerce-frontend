@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { CheckCircle2, ShieldCheck, Mail, Loader2, AlertCircle, LockKeyhole, CreditCard, ArrowRight } from "lucide-react";
 import { resendVerification } from "@/lib/api/auth";
 import { createOrder } from "@/lib/api/orders";
@@ -26,6 +27,7 @@ import { useMarket } from "@/components/market/MarketProvider";
 import { isOnlineCheckoutAvailable } from "@/lib/market/rollout";
 
 export function CheckoutFlow() {
+  const t = useTranslations("Customer.Checkout");
   const router = useRouter();
   const session = sessionStore.useSession();
   const { country, countryCode, hydrated: marketHydrated } = useMarket();
@@ -50,7 +52,7 @@ export function CheckoutFlow() {
       setFailedGuestIds(migration.failedIds);
       setMigrationWarning(
         migration.failed > 0
-          ? `${migration.failed} item${migration.failed === 1 ? "" : "s"} could still not be moved into your account cart.`
+          ? t(migration.failed === 1 ? "migrationFailed" : "migrationFailedPlural", { count: migration.failed })
           : null,
       );
     } finally {
@@ -64,7 +66,7 @@ export function CheckoutFlow() {
     setFailedGuestIds(remaining);
     setMigrationWarning(
       remaining.length > 0
-        ? `${remaining.length} unresolved cart item${remaining.length === 1 ? "" : "s"} remain.`
+        ? t(remaining.length === 1 ? "migrationRemain" : "migrationRemainPlural", { count: remaining.length })
         : null,
     );
   }
@@ -77,7 +79,7 @@ export function CheckoutFlow() {
       setFailedGuestIds(migration.failedIds);
       if (migration.failed > 0) {
         setMigrationWarning(
-          `${migration.failed} item${migration.failed === 1 ? "" : "s"} could not be moved into your account cart because they may have sold out or become unavailable.`,
+          t(migration.failed === 1 ? "migrationFailed" : "migrationFailedPlural", { count: migration.failed }),
         );
       } else {
         setMigrationWarning(null);
@@ -96,12 +98,12 @@ export function CheckoutFlow() {
           ? error.detail || error.message
           : error instanceof Error
             ? error.message
-            : "We couldn't load checkout. Please try again.",
+            : t("continueError"),
       );
     } finally {
       setLoading(false);
     }
-  }, [countryCode]);
+  }, [countryCode, t]);
 
   useEffect(() => {
     if (!marketHydrated || session.status !== "authenticated") return;
@@ -126,19 +128,19 @@ export function CheckoutFlow() {
       setVerifyingStatus("sent");
     } catch (error) {
       setVerifyingStatus("idle");
-      setCheckoutError(error instanceof Error ? error.message : "Could not resend the verification email.");
+      setCheckoutError(error instanceof Error ? error.message : t("resendVerification"));
     }
-  }, [session.user?.email]);
+  }, [session.user?.email, t]);
 
   async function handlePlaceOrder() {
     // Re-check at action time as well as at render time; market preferences can change.
     if (!isOnlineCheckoutAvailable(countryCode)) {
-      setCheckoutError("Online checkout is not available for this destination yet. Please contact our international concierge.");
+      setCheckoutError(t("internationalUnavailable"));
       return;
     }
 
     if (!addressId) {
-      setCheckoutError("Please select a delivery address.");
+      setCheckoutError(t("selectAddress"));
       return;
     }
     setPlacingOrder(true);
@@ -160,7 +162,7 @@ export function CheckoutFlow() {
           ? error.detail || error.message
           : error instanceof Error
             ? error.message
-            : "An error occurred placing your order.",
+            : t("placeOrderError"),
       );
       setPlacingOrder(false);
     }
@@ -178,7 +180,7 @@ export function CheckoutFlow() {
     return (
       <div className="flex items-center justify-center gap-3 rounded-2xl border border-line bg-surface p-12 text-sm text-slate shadow-xs">
         <Loader2 className="h-5 w-5 animate-spin text-ink" aria-hidden="true" />
-        Preparing your shopping region…
+        {t("preparingRegion")}
       </div>
     );
   }
@@ -192,30 +194,30 @@ export function CheckoutFlow() {
           </div>
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-accent">
-              International concierge
+              {t("internationalConcierge")}
             </p>
             <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-ink">
-              Let us arrange delivery to {country.name}.
+              {t("arrangeDeliveryTo", { country: country.name })}
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-slate">
-              Online checkout for this destination is not available yet. Our team can confirm delivery eligibility, insured shipping, the applicable import charges and the final amount in writing before you decide to proceed.
+              {t("internationalExplainer")}
             </p>
           </div>
           <div className="rounded-xl border border-line bg-stone/70 p-4 text-sm leading-6 text-slate">
-            Your cart is safe. We will not take payment until the destination, delivery terms and all charges have been confirmed.
+            {t("cartSafe")}
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <a
               href={`mailto:info@keianluxandor.com?subject=${encodeURIComponent(`International diamond enquiry — ${country.name}`)}`}
               className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-6 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-brand-anchor"
             >
-              Contact the concierge
+              {t("contactConcierge")}
             </a>
             <Link
               href="/diamonds"
               className="inline-flex h-12 items-center justify-center rounded-full border border-line px-6 text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-brand-accent"
             >
-              Continue browsing
+              {t("continueBrowsing")}
             </Link>
           </div>
         </section>
@@ -230,7 +232,7 @@ export function CheckoutFlow() {
     return (
       <div className="flex items-center justify-center gap-3 rounded-2xl border border-line bg-surface p-12 text-sm text-slate shadow-xs">
         <Loader2 className="h-5 w-5 animate-spin text-ink" aria-hidden="true" />
-        Checking account status…
+        {t("checkingAccount")}
       </div>
     );
   }
@@ -243,20 +245,20 @@ export function CheckoutFlow() {
             <LockKeyhole className="h-6 w-6 text-ink" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-serif text-3xl text-ink">Sign in to continue</h2>
+            <h2 className="font-serif text-3xl text-ink">{t("signInTitle")}</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate max-w-lg">
-              Your selected certified diamonds are preserved in this session. Sign in or register to choose a delivery address and complete checkout.
+              {t("signInDescription")}
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row pt-2">
             <Link href="/login?next=%2Fcheckout" className="flex-1">
               <Button size="lg" className="w-full">
-                Sign In
+                {t("signIn")}
               </Button>
             </Link>
             <Link href="/register?next=%2Fcheckout" className="flex-1">
               <Button variant="secondary" size="lg" className="w-full">
-                Create Account
+                {t("createAccount")}
               </Button>
             </Link>
           </div>
@@ -272,7 +274,7 @@ export function CheckoutFlow() {
     return (
       <div className="flex items-center justify-center gap-3 rounded-2xl border border-line bg-surface p-12 text-sm text-slate shadow-xs">
         <Loader2 className="h-5 w-5 animate-spin text-ink" aria-hidden="true" />
-        Loading checkout dossier…
+        {t("loadingCheckout")}
       </div>
     );
   }
@@ -308,13 +310,13 @@ export function CheckoutFlow() {
               <div className="mt-3 space-y-2">
                 {failedGuestIds.map((variantId) => (
                   <div key={variantId} className="flex items-center justify-between gap-3 text-xs">
-                    <span className="break-all">Unresolved diamond: {variantId}</span>
+                    <span className="break-all">{t("unresolvedDiamond", { id: variantId })}</span>
                     <button
                       type="button"
                       onClick={() => removeFailedGuestItem(variantId)}
                       className="shrink-0 font-semibold underline"
                     >
-                      Remove
+                      {t("remove")}
                     </button>
                   </div>
                 ))}
@@ -324,7 +326,7 @@ export function CheckoutFlow() {
                   onClick={() => void retryGuestCartMigration()}
                   className="mt-2 inline-flex h-9 items-center rounded-lg border border-low/40 px-3 font-semibold"
                 >
-                  {retryingMigration ? "Retrying..." : "Retry"}
+                  {retryingMigration ? t("retrying") : t("retry")}
                 </button>
               </div>
             )}
@@ -338,11 +340,11 @@ export function CheckoutFlow() {
               <span className={`grid size-7 place-items-center rounded-full text-xs font-bold ${step === 1 ? "bg-slate-900 text-white" : "bg-ok text-white"}`}>
                 {step > 1 ? <CheckCircle2 className="size-4" /> : "1"}
               </span>
-              Client Account
+              {t("clientAccount")}
             </h2>
             {isCheckoutEmailVerified && (
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ok bg-ok-bg/50 px-2.5 py-0.5 rounded-full border border-ok/20">
-                <ShieldCheck className="size-3" /> Verified Client
+                <ShieldCheck className="size-3" /> {t("verifiedClient")}
               </span>
             )}
           </div>
@@ -354,7 +356,7 @@ export function CheckoutFlow() {
 
             {!isCheckoutEmailVerified && (
               <div className="rounded-xl border border-low/30 bg-low-tint p-4 space-y-3">
-                <p className="text-sm font-medium text-low">Email verification is required before reserving high-value diamond solitaires.</p>
+                <p className="text-sm font-medium text-low">{t("emailVerifyBeforeReserve")}</p>
                 <Button
                   type="button"
                   variant="secondary"
@@ -363,7 +365,7 @@ export function CheckoutFlow() {
                   disabled={verifyingStatus !== "idle"}
                   leftIcon={<Mail className="size-3.5" />}
                 >
-                  {verifyingStatus === "sending" ? "Sending…" : verifyingStatus === "sent" ? "Verification Email Sent" : "Resend Verification Email"}
+                  {verifyingStatus === "sending" ? t("sendVerification") : verifyingStatus === "sent" ? t("verificationEmailSent") : t("resendVerification")}
                 </Button>
               </div>
             )}
@@ -376,7 +378,7 @@ export function CheckoutFlow() {
                   onClick={() => setStep(2)}
                   rightIcon={<ArrowRight className="size-4" />}
                 >
-                  Continue to Delivery Address
+                  {t("continueAddress")}
                 </Button>
               </div>
             )}
@@ -390,7 +392,7 @@ export function CheckoutFlow() {
               <span className={`grid size-7 place-items-center rounded-full text-xs font-bold ${step === 2 ? "bg-slate-900 text-white" : step > 2 ? "bg-ok text-white" : "bg-stone text-slate border border-line"}`}>
                 {step > 2 ? <CheckCircle2 className="size-4" /> : "2"}
               </span>
-              Delivery Address
+              {t("deliveryAddress")}
             </h2>
             {step > 2 && addressId && (
               <button
@@ -398,7 +400,7 @@ export function CheckoutFlow() {
                 onClick={() => setStep(2)}
                 className="text-xs font-medium text-slate hover:text-ink hover:underline"
               >
-                Change
+                {t("change")}
               </button>
             )}
           </div>
@@ -406,7 +408,7 @@ export function CheckoutFlow() {
           {step >= 2 && (
             <div className="mt-6 space-y-6">
               {addresses.length === 0 && (
-                <p className="text-sm text-slate">Add the delivery address where someone can sign for the insured parcel.</p>
+                <p className="text-sm text-slate">{t("addDeliveryAddress")}</p>
               )}
               <AddressSelector
                 selectedId={addressId}
@@ -423,7 +425,7 @@ export function CheckoutFlow() {
                     disabled={!addressId}
                     rightIcon={<ArrowRight className="size-4" />}
                   >
-                    Continue to Review &amp; Payment
+                    {t("continueReview")}
                   </Button>
                 </div>
               )}
@@ -437,25 +439,25 @@ export function CheckoutFlow() {
             <span className={`grid size-7 place-items-center rounded-full text-xs font-bold ${step === 3 ? "bg-slate-900 text-white" : "bg-stone text-slate border border-line"}`}>
               3
             </span>
-            Review &amp; Secure Payment
+            {t("reviewSecurePayment")}
           </h2>
 
           {step === 3 && (
             <div className="mt-6 space-y-5">
               {!hasCartItems && (
-                <p className="text-sm text-out">Your cart is empty. Add a diamond before placing your order.</p>
+                <p className="text-sm text-out">{t("emptyCart")}</p>
               )}
               {hasUnavailableItems && (
-                <p className="text-sm text-out">Remove unavailable diamonds from your cart before continuing.</p>
+                <p className="text-sm text-out">{t("removeUnavailable")}</p>
               )}
 
               <div className="rounded-xl border border-line bg-stone p-4 space-y-2 text-xs leading-relaxed text-slate">
                 <p className="font-medium text-ink flex items-center gap-1.5">
                   <ShieldCheck className="size-4 text-ok" />
-                  Diamonds held while you pay
+{t("diamondsHeld")}
                 </p>
                 <p>
-                  Clicking below immediately locks your loose diamond selection for 15 minutes and opens Razorpay Checkout. UPI, credit/debit cards, and net banking are verified in real time.
+                  {t("paymentExplain")}
                 </p>
               </div>
 
@@ -469,12 +471,12 @@ export function CheckoutFlow() {
                   leftIcon={!placingOrder && !paying ? <CreditCard className="size-5" /> : undefined}
                   className="w-full shadow-lg"
                 >
-                  {placingOrder ? "Reserving Diamond…" : paying ? "Opening Razorpay…" : "Pay Now with Razorpay"}
+                  {placingOrder ? t("reserveDiamond") : paying ? t("openingRazorpay") : t("payNowRazorpay")}
                 </Button>
               </div>
 
               {!isCheckoutEmailVerified && (
-                <p className="text-xs text-low text-center font-medium">Email verification is required before placing an order.</p>
+                <p className="text-xs text-low text-center font-medium">{t("placeOrderVerification")}</p>
               )}
             </div>
           )}

@@ -36,7 +36,7 @@ export async function removeWishlistProduct(productId: string) {
 
 export async function toggleWishlist(productId: string, action?: "add" | "remove") {
   const session = sessionStore.get();
-  const isAuthenticated = session.status === "authenticated";
+  const isAuthenticated = session.status === "authenticated" && session.user?.role !== "SELLER";
   
   const currentList = isAuthenticated ? serverWishlistIds : localWishlistStore.read();
   const isSaved = currentList.includes(productId);
@@ -74,7 +74,7 @@ const EMPTY_WISHLIST_IDS: string[] = [];
 export const wishlistStore = {
   getIds: () => {
     const session = sessionStore.get();
-    return session.status === "authenticated" ? serverWishlistIds : localWishlistStore.read();
+    return session.status === "authenticated" && session.user?.role !== "SELLER" ? serverWishlistIds : localWishlistStore.read();
   },
   useIds: () => {
     const session = sessionStore.useSession();
@@ -86,7 +86,7 @@ export const wishlistStore = {
         return () => wishlistListeners.delete(listener);
       },
       () => {
-        if (session.status === "authenticated") {
+        if (session.status === "authenticated" && session.user?.role !== "SELLER") {
           return serverWishlistIds;
         }
         return localIds;
@@ -97,7 +97,7 @@ export const wishlistStore = {
   toggle: toggleWishlist,
   has: (id: string) => {
     const session = sessionStore.get();
-    const list = session.status === "authenticated" ? serverWishlistIds : localWishlistStore.read();
+    const list = session.status === "authenticated" && session.user?.role !== "SELLER" ? serverWishlistIds : localWishlistStore.read();
     return list.includes(id);
   }
 };

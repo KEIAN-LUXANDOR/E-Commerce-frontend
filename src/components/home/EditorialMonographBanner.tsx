@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Sparkles, ArrowRight, Microscope } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
@@ -75,19 +75,19 @@ export function EditorialMonographBanner() {
                 <span className="text-[11px] font-mono uppercase tracking-wider text-slate block mb-1">
                   {t("editorialOpticalCut")}
                 </span>
-                <span className="font-serif text-base font-medium text-ink">Triple Ideal</span>
+                <span className="font-serif text-base font-medium text-ink">{t("editorialCutValue")}</span>
               </div>
               <div>
                 <span className="text-[11px] font-mono uppercase tracking-wider text-slate block mb-1">
                   {t("editorialClarity")}
                 </span>
-                <span className="font-serif text-base font-medium text-ink">Eye-Clean VS+</span>
+                <span className="font-serif text-base font-medium text-ink">{t("editorialClarityValue")}</span>
               </div>
               <div>
                 <span className="text-[11px] font-mono uppercase tracking-wider text-slate block mb-1">
                   {t("editorialOrigin")}
                 </span>
-                <span className="font-serif text-base font-medium text-ink">100% Conflict-Free</span>
+                <span className="font-serif text-base font-medium text-ink">{t("editorialOriginValue")}</span>
               </div>
             </div>
 

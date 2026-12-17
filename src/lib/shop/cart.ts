@@ -52,7 +52,7 @@ export async function addToCart(product: Product) {
   }
   
   const session = sessionStore.get();
-  if (session.status === "authenticated") {
+  if (session.status === "authenticated" && session.user?.role !== "SELLER") {
     try {
       await apiFetch(`/account/cart/items/${variant.id}`, { method: "PUT" });
       await fetchServerCart();
@@ -74,7 +74,7 @@ export async function addToCart(product: Product) {
 
 export async function removeFromCart(variantId: string) {
   const session = sessionStore.get();
-  if (session.status === "authenticated") {
+  if (session.status === "authenticated" && session.user?.role !== "SELLER") {
     try {
       await apiFetch(`/account/cart/items/${variantId}`, { method: "DELETE" });
       await fetchServerCart();
@@ -111,7 +111,7 @@ export function removeUnresolvedGuestCartItem(variantId: string): void {
 }
 
 export async function syncGuestCartToServer(): Promise<GuestCartMigrationResult> {
-  if (sessionStore.get().status !== "authenticated") {
+  if (sessionStore.get().status !== "authenticated" || sessionStore.get().user?.role === "SELLER") {
     return { migrated: 0, failed: 0, failedIds: getUnresolvedGuestCartIds() };
   }
 
@@ -183,7 +183,7 @@ export const cartStore = {
         return () => cartListeners.delete(listener);
       },
       () => {
-        if (session.status === "authenticated") {
+        if (session.status === "authenticated" && session.user?.role !== "SELLER") {
           return serverCart?.itemCount || 0;
         }
         return localIds.length;
@@ -204,7 +204,7 @@ export const cartStore = {
       () => null
     );
 
-    if (session.status === "authenticated") {
+    if (session.status === "authenticated" && session.user?.role !== "SELLER") {
       return serverSnapshot || EMPTY_CART;
     }
 

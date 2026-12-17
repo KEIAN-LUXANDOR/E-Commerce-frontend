@@ -31,7 +31,7 @@ async function initSession() {
     : { user: null, status: "unauthenticated" };
   notify();
 
-  if (user) {
+  if (user && user.role !== "SELLER") {
     import("@/lib/shop/cart").then((m) => m.fetchServerCart()).catch(() => {});
     import("@/lib/shop/wishlist").then((m) => m.fetchServerWishlistIds()).catch(() => {});
   }
@@ -47,16 +47,20 @@ export const sessionStore = {
   setAuthenticated: (user: User) => {
     state = { user, status: "authenticated" };
     notify();
+    if (user.role === "SELLER") return;
     import("@/lib/shop/cart").then((m) => m.fetchServerCart()).catch(() => {});
     import("@/lib/shop/wishlist").then((m) => m.fetchServerWishlistIds()).catch(() => {});
+  },
+  clear: () => {
+    state = { user: null, status: "unauthenticated" };
+    notify();
   },
   logout: async () => {
     try {
       const { logout: apiLogout } = await import("@/lib/api/auth");
       await apiLogout();
     } catch {}
-    state = { user: null, status: "unauthenticated" };
-    notify();
+    sessionStore.clear();
   },
   useSession: () => {
     return useSyncExternalStore(

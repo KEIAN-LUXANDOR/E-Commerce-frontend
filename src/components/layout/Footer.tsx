@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { ShieldCheck, FileCheck2, Truck, RotateCcw } from "lucide-react";
 import { site } from "@/lib/site";
 import { Logo } from "@/components/layout/Logo";

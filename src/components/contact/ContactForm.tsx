@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { ApiError } from "@/lib/api/client";
 import { sendContactMessage } from "@/lib/api/support";
@@ -8,6 +9,7 @@ import { showToast } from "@/lib/stores";
 import { sessionStore } from "@/lib/session";
 
 export function ContactForm() {
+  const t = useTranslations("Customer.Contact");
   const session = sessionStore.useSession();
   const user = session?.user;
 
@@ -42,13 +44,13 @@ export function ContactForm() {
         website,
       });
 
-      showToast("Message sent successfully", { tone: "success" });
+      showToast(t("messageSent"), { tone: "success" });
       setSubject("");
       setOrderNumber("");
       setMessage("");
     } catch (err: unknown) {
       if (err instanceof ApiError) {
-        setError(err.detail || "Failed to send message.");
+        setError(err.detail || t("sendFailed"));
 
         if (err.errors) {
           const nextFieldErrors: Record<string, string> = {};
@@ -60,7 +62,7 @@ export function ContactForm() {
           setFieldErrors(nextFieldErrors);
         }
       } else {
-        setError("An unexpected error occurred.");
+        setError(t("unexpectedError"));
       }
     } finally {
       setLoading(false);
@@ -70,7 +72,7 @@ export function ContactForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="sr-only" aria-hidden="true">
-        <label htmlFor="contact-website">Website</label>
+        <label htmlFor="contact-website">{t("website")}</label>
         <input
           id="contact-website"
           name="website"
@@ -90,7 +92,7 @@ export function ContactForm() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="contact-name" className="block text-xs uppercase mb-1">
-            Name
+            {t("name")}
           </label>
           <input
             id="contact-name"
@@ -113,7 +115,7 @@ export function ContactForm() {
 
         <div>
           <label htmlFor="contact-phone" className="block text-xs uppercase mb-1">
-            Phone (optional)
+            {t("phoneOptional")}
           </label>
           <input
             id="contact-phone"
@@ -127,7 +129,7 @@ export function ContactForm() {
 
         <div>
           <label htmlFor="contact-email" className="block text-xs uppercase mb-1">
-            Email
+            {t("email")}
           </label>
           <input
             id="contact-email"
@@ -152,7 +154,7 @@ export function ContactForm() {
 
       <div>
         <label htmlFor="contact-order-number" className="block text-xs uppercase mb-1">
-          Order number (optional)
+          {t("orderNumberOptional")}
         </label>
         <input
           id="contact-order-number"
@@ -168,7 +170,7 @@ export function ContactForm() {
           htmlFor="contact-subject"
           className="block text-xs uppercase mb-1"
         >
-          Subject
+          {t("subject")}
         </label>
         <input
           id="contact-subject"
@@ -194,7 +196,7 @@ export function ContactForm() {
           htmlFor="contact-message"
           className="block text-xs uppercase mb-1"
         >
-          Message
+          {t("message")}
         </label>
         <textarea
           id="contact-message"
@@ -223,7 +225,7 @@ export function ContactForm() {
         {loading ? (
           <Loader2 className="h-4 w-4 animate-spin mx-auto" />
         ) : (
-          "Send Message"
+          t("sendMessage")
         )}
       </button>
     </form>

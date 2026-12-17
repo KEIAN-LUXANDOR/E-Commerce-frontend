@@ -1,140 +1,43 @@
-import * as React from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft, ShieldCheck,  } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 
-export const metadata: Metadata = {
-  title: "Anatomy of a GIA/IGI Diamond Certificate | Keian Luxandor",
-  description:
-    "A collector guide to interpreting official GIA and IGI gemological grading dossiers, proportions diagrams, and clarity plots.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Customer.Education");
+  return { title: t("certificateTitle"), description: t("certificateIntro") };
+}
 
-export default function ReadingCertificatePage() {
+export default async function ReadingCertificatePage() {
+  const t = await getTranslations("Customer.Education");
+  const sections = [
+    { number: "01", title: "reportNumberTitle", body: "reportNumberBody" },
+    { number: "02", title: "proportionsTitle", body: "proportionsBody" },
+    { number: "03", title: "clarityPlotTitle", body: "clarityPlotBody" },
+  ] as const;
+  const measures = [
+    ["tableLabel", "tableBody"], ["depthLabel", "depthBody"],
+    ["crownLabel", "crownBody"], ["pavilionLabel", "pavilionBody"],
+  ] as const;
+  const symbols = [["crystalLabel", "crystalBody"], ["featherLabel", "featherBody"], ["pinpointLabel", "pinpointBody"], ["cloudLabel", "cloudBody"]] as const;
   return (
-    <div className="min-h-screen bg-white">
-      {/* Top Banner */}
-      <div className="border-b border-[var(--color-line)] bg-[var(--color-stone)] py-12 md:py-16">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-3">
-          <Link
-            href="/education"
-            className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.08em] text-[var(--color-slate)] hover:text-[var(--color-ink)] mb-2"
-          >
-            <ArrowLeft className="size-3.5" />
-            <span>Back to 4Cs Academy</span>
-          </Link>
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--color-slate)]">
-            Metrological Verification
-          </p>
-          <h1 className="font-serif text-3xl md:text-5xl text-[var(--color-ink)]">
-            Anatomy of a Diamond Dossier
-          </h1>
-          <p className="font-sans text-sm md:text-base text-[var(--color-slate)] max-w-2xl leading-relaxed">
-            Every Keian Luxandor loose solitaire is accompanied by an independent laboratory report from either the Gemological Institute of America (GIA) or International Gemological Institute (IGI). Here is how to decode every data field.
-          </p>
+    <main className="min-h-screen bg-white">
+      <header className="border-b border-[var(--color-line)] bg-[var(--color-stone)] py-12 md:py-16">
+        <div className="page max-w-4xl space-y-4">
+          <Link href="/education" className="inline-flex items-center gap-2 text-xs text-[var(--color-slate)] hover:text-[var(--color-ink)]"><ArrowLeft className="size-3.5" />{t("education")}</Link>
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--color-slate)]">{t("certificateEyebrow")}</p>
+          <h1 className="font-serif text-3xl text-[var(--color-ink)] md:text-5xl">{t("certificateTitle")}</h1>
+          <p className="max-w-3xl text-sm leading-7 text-[var(--color-slate)] md:text-base">{t("certificateIntro")}</p>
         </div>
-      </div>
-
-      {/* Main Educational Sections */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 md:py-16 space-y-12">
-        {/* Section 1: Report Number & Inscription */}
-        <section className="border border-[var(--color-line)] p-6 md:p-8 bg-white space-y-4">
-          <div className="flex items-center gap-2 border-b border-[var(--color-line)] pb-3">
-            <span className="font-mono text-xs font-semibold px-2 py-0.5 bg-[var(--color-stone)] border border-[var(--color-line)]">
-              01
-            </span>
-            <h2 className="font-serif text-xl text-[var(--color-ink)]">
-              Unique Report Number & Laser Inscription
-            </h2>
-          </div>
-          <p className="font-sans text-sm text-[var(--color-slate)] leading-relaxed">
-            The laboratory dossier begins with a distinct serial number (e.g. 10 digits for GIA). This number is micro-lasered directly onto the diamond&rsquo;s girdle using cold laser pulses that do not penetrate the crystal lattice or affect clarity.
-          </p>
-          <div className="bg-[var(--color-stone)] p-4 border border-[var(--color-line)] font-mono text-xs text-[var(--color-ink)]">
-            <span className="text-[var(--color-slate)] block text-[11px] uppercase">Forensic Check</span>
-            Inspect the girdle under a 20x gemological loupe. The characters etched on the stone must match the laboratory dossier exactly.
-          </div>
-        </section>
-
-        {/* Section 2: Proportions Diagram */}
-        <section className="border border-[var(--color-line)] p-6 md:p-8 bg-white space-y-4">
-          <div className="flex items-center gap-2 border-b border-[var(--color-line)] pb-3">
-            <span className="font-mono text-xs font-semibold px-2 py-0.5 bg-[var(--color-stone)] border border-[var(--color-line)]">
-              02
-            </span>
-            <h2 className="font-serif text-xl text-[var(--color-ink)]">
-              The Proportions Diagram
-            </h2>
-          </div>
-          <p className="font-sans text-sm text-[var(--color-slate)] leading-relaxed">
-            The proportions profile outlines the exact mathematical dimensions of the solitaire. For ideal light return in round solitaires, verify these benchmark thresholds:
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <div className="border border-[var(--color-line)] p-4 bg-[var(--color-stone)]">
-              <span className="font-mono text-xs font-bold text-[var(--color-ink)] block">Table Percentage: 54% - 57%</span>
-              <p className="font-sans text-xs text-[var(--color-slate)] mt-1">
-                The flat top facet ratio relative to total diamond diameter.
-              </p>
-            </div>
-            <div className="border border-[var(--color-line)] p-4 bg-[var(--color-stone)]">
-              <span className="font-mono text-xs font-bold text-[var(--color-ink)] block">Total Depth: 61.0% - 62.5%</span>
-              <p className="font-sans text-xs text-[var(--color-slate)] mt-1">
-                Total height from table to culet; ensures light doesn&rsquo;t leak through the pavilion.
-              </p>
-            </div>
-            <div className="border border-[var(--color-line)] p-4 bg-[var(--color-stone)]">
-              <span className="font-mono text-xs font-bold text-[var(--color-ink)] block">Crown Angle: 34.0&deg; - 35.0&deg;</span>
-              <p className="font-sans text-xs text-[var(--color-slate)] mt-1">
-                Dictates the spectral fire and dispersion of rainbow hues.
-              </p>
-            </div>
-            <div className="border border-[var(--color-line)] p-4 bg-[var(--color-stone)]">
-              <span className="font-mono text-xs font-bold text-[var(--color-ink)] block">Pavilion Angle: 40.6&deg; - 40.9&deg;</span>
-              <p className="font-sans text-xs text-[var(--color-slate)] mt-1">
-                Acts as a mirror to bounce light directly back out through the crown.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 3: Clarity Characteristic Plot */}
-        <section className="border border-[var(--color-line)] p-6 md:p-8 bg-white space-y-4">
-          <div className="flex items-center gap-2 border-b border-[var(--color-line)] pb-3">
-            <span className="font-mono text-xs font-semibold px-2 py-0.5 bg-[var(--color-stone)] border border-[var(--color-line)]">
-              03
-            </span>
-            <h2 className="font-serif text-xl text-[var(--color-ink)]">
-              Clarity Plot & Key to Symbols
-            </h2>
-          </div>
-          <p className="font-sans text-sm text-[var(--color-slate)] leading-relaxed">
-            The certificate includes top-down crown and pavilion diagrams illustrating the location, size, and nature of internal inclusions (red symbols) and external blemishes (green symbols).
-          </p>
-          <ul className="space-y-2 text-xs font-mono text-[var(--color-slate)] list-disc pl-5">
-            <li><strong className="text-[var(--color-ink)]">Crystal:</strong> A tiny mineral grain trapped during crystallization.</li>
-            <li><strong className="text-[var(--color-ink)]">Feather:</strong> A microscopic fracture along the cleavage plane.</li>
-            <li><strong className="text-[var(--color-ink)]">Pinpoint:</strong> A microscopic dot inclusion, negligible in VS+ stones.</li>
-            <li><strong className="text-[var(--color-ink)]">Cloud:</strong> A tight cluster of pinpoints that may affect transparency if dense.</li>
-          </ul>
-        </section>
-
-        {/* Verification CTA */}
-        <div className="border border-[var(--color-line)] bg-[var(--color-stone)] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <ShieldCheck className="size-6 text-emerald-700 shrink-0" />
-            <div>
-              <p className="font-serif text-base text-[var(--color-ink)]">Real-Time Database Verification</p>
-              <p className="font-mono text-xs text-[var(--color-slate)]">Direct API cross-check against official GIA / IGI servers</p>
-            </div>
-          </div>
-          <Link
-            href="/diamonds/natural"
-            className="inline-flex h-10 items-center justify-center border border-[var(--color-ink)] bg-[var(--color-ink)] px-5 text-white font-mono text-xs uppercase tracking-[0.08em] hover:bg-[var(--color-slate)] transition-colors"
-          >
-            Browse Certified Solitaires
-          </Link>
+      </header>
+      <section className="page space-y-6 py-12 md:py-16">
+        {sections.map((section) => <article key={section.number} className="border border-[var(--color-line)] bg-white p-6 md:p-8"><div className="flex items-center gap-3 border-b border-[var(--color-line)] pb-4"><span className="bg-[var(--color-stone)] px-2 py-1 font-mono text-xs">{section.number}</span><h2 className="font-serif text-xl">{t(section.title)}</h2></div><p className="mt-5 text-sm leading-7 text-[var(--color-slate)]">{t(section.body)}</p></article>)}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {measures.map(([title, body]) => <div key={title} className="border border-[var(--color-line)] bg-[var(--color-stone)] p-5"><h3 className="font-semibold text-sm">{t(title)}</h3><p className="mt-2 text-xs leading-6 text-[var(--color-slate)]">{t(body)}</p></div>)}
         </div>
-      </div>
-    </div>
+        <div className="border border-[var(--color-line)] p-6 md:p-8"><h2 className="font-serif text-xl">{t("clarityPlotTitle")}</h2><div className="mt-4 grid gap-4 sm:grid-cols-2">{symbols.map(([title, body]) => <div key={title}><h3 className="text-sm font-semibold">{t(title)}</h3><p className="mt-1 text-xs leading-6 text-[var(--color-slate)]">{t(body)}</p></div>)}</div></div>
+        <div className="flex flex-col gap-4 rounded-2xl bg-[var(--color-stone)] p-6 sm:flex-row sm:items-center sm:justify-between"><div className="flex gap-3"><ShieldCheck className="size-6 shrink-0 text-[var(--color-loupe)]" /><div><h2 className="font-serif text-lg">{t("verificationTitle")}</h2><p className="mt-1 text-sm text-[var(--color-slate)]">{t("verificationBody")}</p></div></div><Link href="/diamonds" className="inline-flex rounded-full bg-[var(--color-ink)] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white">{t("browseCertified")}</Link></div>
+      </section>
+    </main>
   );
 }

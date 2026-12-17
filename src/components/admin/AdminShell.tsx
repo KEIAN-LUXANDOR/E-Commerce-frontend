@@ -8,6 +8,7 @@ import {
   Gem,
   ShoppingCart,
   Users,
+  Store,
   Ticket,
   Settings,
   LogOut,
@@ -23,6 +24,7 @@ const NAV = [
   { label: "Inventory", href: "/admin/inventory", icon: Gem },
   { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
   { label: "Customers", href: "/admin/clients", icon: Users },
+  { label: "Sellers", href: "/admin/sellers", icon: Store },
   { label: "Enquiries", href: "/admin/enquiries", icon: MessageSquare },
   { label: "Coupons", href: "/admin/coupons", icon: Ticket },
   { label: "Settings", href: "/admin/settings", icon: Settings },
@@ -111,6 +113,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
           <nav className="flex-1 space-y-1 p-4 overflow-y-auto">
             {NAV.map((item) => {
+              if (item.href === "/admin/sellers" && role !== "ADMIN") return null;
               const isInventoryRoute = item.href === "/admin/inventory" && pathname.startsWith("/admin/diamonds");
               const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`) || isInventoryRoute;
               const Icon = item.icon;

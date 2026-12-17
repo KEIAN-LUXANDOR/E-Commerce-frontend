@@ -1,23 +1,25 @@
 
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, KeyRound } from "lucide-react";
 
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 import { safeNextPath } from "@/lib/validators";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = {
-  title: "Forgot Password | Keian Luxandor",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Customer.Metadata");
+  return {
+    title: t("forgotPasswordTitle"),
+    robots: { index: false, follow: false },
+  };
+}
 
 type Props = PageProps<"/[locale]/forgot-password">;
 
-export default function ForgotPasswordPage({ searchParams }: Props) {
+export default async function ForgotPasswordPage({ searchParams }: Props) {
+  const t = await getTranslations("Customer.Auth");
   return (
     <div className="w-full min-w-0 space-y-6">
       {/* Page heading */}
@@ -28,12 +30,11 @@ export default function ForgotPasswordPage({ searchParams }: Props) {
 
         <div>
           <h1 className="font-serif text-3xl font-medium tracking-tight text-ink sm:text-4xl">
-            Forgot password?
+            {t("forgotTitle")}
           </h1>
 
           <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate">
-            Enter your registered email address and we&apos;ll send you a secure
-            link to reset your password.
+            {t("forgotDescription")}
           </p>
         </div>
       </header>
@@ -43,7 +44,7 @@ export default function ForgotPasswordPage({ searchParams }: Props) {
         fallback={
           <div
             className="h-48 animate-pulse rounded-xl border border-line bg-stone/40"
-            aria-label="Loading password reset form"
+            aria-label={t("loadingDots")}
           />
         }
       >
@@ -59,6 +60,7 @@ async function ForgotPasswordContent({
   const sp = await searchParams;
   const value = Array.isArray(sp.next) ? sp.next[0] : sp.next;
   const next = safeNextPath(value);
+  const t = await getTranslations("Customer.Auth");
 
   const loginHref =
     next === "/account"
@@ -75,7 +77,7 @@ async function ForgotPasswordContent({
           className="inline-flex items-center gap-2 text-sm font-medium text-slate transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4"
         >
           <ArrowLeft className="size-4" />
-          Back to sign in
+          {t("backToSignIn")}
         </Link>
       </div>
     </div>

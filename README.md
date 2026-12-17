@@ -5,15 +5,17 @@ It displays a clear empty state when the catalogue has no records.
 
 ## Languages
 
-The storefront supports English, Spanish, French, German and Arabic. On a
-first visit, the browser language is selected when supported; the URL locale
-and saved `NEXT_LOCALE` preference take precedence on later visits. English
-keeps unprefixed URLs; other locales use prefixes such as `/fr`. Admin and API
-routes remain unlocalized. Current translations cover shared navigation,
-cookie choices, and the complete homepage including its catalogue controls,
-new-arrival states, footer, and newsletter form. Product names and descriptions
-returned by the catalogue API, along with copy on other storefront pages, remain
-in the language supplied by their source.
+The storefront supports English, Spanish, French, German, Arabic, Simplified
+Chinese, Japanese, Brazilian Portuguese and Italian. On a first visit, a
+supported browser language is selected; an explicit URL locale and saved
+`NEXT_LOCALE` preference take precedence. English keeps unprefixed URLs; other
+locales use prefixes such as `/fr` or `/zh-CN`. Admin and API routes remain
+unlocalized. Spanish, French, German and Arabic include the supplied customer
+UI translations, and all customer-facing message keys are translated for
+Simplified Chinese, Japanese, Brazilian Portuguese and Italian. Product names
+and descriptions supplied by the catalogue API remain in their source
+language. Legal and policy translations should receive native-speaker review
+before being treated as authoritative.
 
 ## Azure Linux VM deployment
 
