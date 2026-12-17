@@ -35,6 +35,12 @@ dist/
 coverage/
 .test-report/
 TEST_REPORT.md
+**/__tests__/
+**/*.test.*
+**/*.spec.*
+vitest.config.*
+playwright.config.*
+*.test-report.*
 
 # Environment variables and secrets
 .env
