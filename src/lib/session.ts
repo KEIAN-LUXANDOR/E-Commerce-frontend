@@ -9,6 +9,10 @@ interface SessionState {
   status: "loading" | "authenticated" | "unauthenticated";
 }
 
+export function hasShopSession(session: SessionState) {
+  return session.status === "authenticated" && session.user?.role !== "SELLER";
+}
+
 const SERVER_SNAPSHOT: SessionState = { user: null, status: "loading" };
 
 let state: SessionState = { user: null, status: "loading" };

@@ -8,6 +8,7 @@ export default defineConfig({
     },
   },
   test: {
+    server: { deps: { inline: ["next-intl"] } },
     globals: true,
     environment: "jsdom",
     include: ["src/**/*.{test,spec}.{ts,tsx}"],

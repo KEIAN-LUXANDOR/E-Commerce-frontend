@@ -23,24 +23,24 @@ const benefits = [
     text: "Present your inventory to customers and jewellery professionals through a premium marketplace.",
   },
   {
-    title: "Professional listings",
-    text: "Organize diamond specifications, certificates, media and availability in one structured catalogue.",
+    title: "Business profile",
+    text: "Share your business name, location and website with our review team.",
   },
   {
     title: "Protected seller access",
-    text: "Manage inventory and enquiries through a secure account, unlocked only after approval.",
+    text: "Access your business profile after email verification and approval.",
   },
   {
-    title: "Certificate management",
-    text: "Associate grading reports and provenance information with every submitted stone.",
+    title: "Business verification",
+    text: "Include your GST number if applicable. No file uploads are needed to apply.",
   },
   {
     title: "Transparent workflow",
     text: "Understand seller verification and listing review before inventory is published.",
   },
   {
-    title: "Enquiry management",
-    text: "Receive and respond to diamond enquiries from verified customer conversations.",
+    title: "Email updates",
+    text: "Receive a verification link and updates about the review of your application.",
   },
 ];
 

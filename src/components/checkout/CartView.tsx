@@ -9,7 +9,7 @@ import { formatPrice } from "@/lib/format";
 import { useCart, fetchServerCart, removeFromCart } from "@/lib/shop/cart";
 import { getProducts } from "@/lib/api/products";
 import { productHref, shortTitle, gradeLine } from "@/lib/catalog/product";
-import { sessionStore } from "@/lib/session";
+import { hasShopSession, sessionStore } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import type { Product } from "@/lib/types/product";
 import { useMarket } from "@/components/market/MarketProvider";
@@ -69,7 +69,7 @@ export function CartView({ compact = false }: { compact?: boolean }) {
     setRemovingId(variantId);
     try {
       await removeFromCart(variantId);
-      if (session.status === "authenticated") {
+      if (hasShopSession(session)) {
         await fetchServerCart();
       }
     } catch {

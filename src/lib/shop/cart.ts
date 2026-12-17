@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { createLocalStore } from "@/lib/local-store";
-import { sessionStore } from "@/lib/session";
+import { hasShopSession, sessionStore } from "@/lib/session";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import { addCartItem,  type Cart } from "@/lib/api/cart";
 import type { Product } from "@/lib/types/product";
@@ -52,7 +52,7 @@ export async function addToCart(product: Product) {
   }
   
   const session = sessionStore.get();
-  if (session.status === "authenticated" && session.user?.role !== "SELLER") {
+  if (hasShopSession(session)) {
     try {
       await apiFetch(`/account/cart/items/${variant.id}`, { method: "PUT" });
       await fetchServerCart();
@@ -74,7 +74,7 @@ export async function addToCart(product: Product) {
 
 export async function removeFromCart(variantId: string) {
   const session = sessionStore.get();
-  if (session.status === "authenticated" && session.user?.role !== "SELLER") {
+  if (hasShopSession(session)) {
     try {
       await apiFetch(`/account/cart/items/${variantId}`, { method: "DELETE" });
       await fetchServerCart();
@@ -111,7 +111,7 @@ export function removeUnresolvedGuestCartItem(variantId: string): void {
 }
 
 export async function syncGuestCartToServer(): Promise<GuestCartMigrationResult> {
-  if (sessionStore.get().status !== "authenticated" || sessionStore.get().user?.role === "SELLER") {
+  if (!hasShopSession(sessionStore.get())) {
     return { migrated: 0, failed: 0, failedIds: getUnresolvedGuestCartIds() };
   }
 
@@ -183,7 +183,7 @@ export const cartStore = {
         return () => cartListeners.delete(listener);
       },
       () => {
-        if (session.status === "authenticated" && session.user?.role !== "SELLER") {
+        if (hasShopSession(session)) {
           return serverCart?.itemCount || 0;
         }
         return localIds.length;
@@ -204,7 +204,7 @@ export const cartStore = {
       () => null
     );
 
-    if (session.status === "authenticated" && session.user?.role !== "SELLER") {
+    if (hasShopSession(session)) {
       return serverSnapshot || EMPTY_CART;
     }
 

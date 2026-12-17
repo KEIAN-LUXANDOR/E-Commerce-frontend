@@ -27,6 +27,7 @@ import type { Metadata } from "next";
  */
 export default async function HomePage() {
   const t = await getTranslations("HomePage");
+  const seller = await getTranslations("Seller");
   const naturalHref = "/diamonds/natural";
   const labHref = "/diamonds/lab-grown";
 
@@ -127,6 +128,10 @@ export default async function HomePage() {
       {/* 10. Frequently asked questions */}
       <Reveal className="home-deferred home-deferred--faq">
         <HomeFAQ />
+        <section className="border-t border-line bg-stone px-6 py-12 text-center">
+          <h2 className="mb-5 font-serif text-4xl">{seller("partner")}</h2>
+          <Link className="btn btn-primary" href="/seller/register">{seller("apply")}</Link>
+        </section>
       </Reveal>
     </>
   );

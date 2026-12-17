@@ -79,7 +79,7 @@ export function SellerForm({ register = false, reason }: { register?: boolean; r
         else if (err.status === 401) setError(t("invalid"));
         else if (refusal) {
           setSupport(refusal === "suspended");
-          setError(t(refusal) + (refusal === "rejected" && err.detail ? " " + err.detail : ""));
+          setError(refusal === "rejected" && err.detail ? err.detail : t(refusal));
         } else {
           setErrors(err.fieldErrors);
           setError(err.detail || t("failed"));

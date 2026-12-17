@@ -76,3 +76,6 @@ Thumbs.db
 *.log
 # Next.js generated files
 .next/
+
+# Local Cloudflare snapshots and setup files
+Cloudflare/

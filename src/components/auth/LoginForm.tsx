@@ -29,6 +29,8 @@ const INPUT_CLASS =
   "h-12 w-full min-w-0 rounded-lg border bg-surface pl-11 pr-4 text-sm text-ink placeholder:text-muted transition-colors focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function LoginForm() {
+  const seller = useTranslations("Seller");
+  const [sellerLogin, setSellerLogin] = useState(false);
   const router = useRouter();
   const t = useTranslations("Customer.Auth");
 
@@ -56,6 +58,7 @@ export function LoginForm() {
   function handleEmailChange(value: string) {
     setEmail(value);
     setError("");
+    setSellerLogin(false);
     setVerificationFeedback(null);
     clearFieldError("email");
   }
@@ -63,6 +66,7 @@ export function LoginForm() {
   function handlePasswordChange(value: string) {
     setPassword(value);
     setError("");
+    setSellerLogin(false);
     clearFieldError("password");
   }
 
@@ -72,6 +76,7 @@ export function LoginForm() {
     if (loading) return;
 
     setError("");
+    setSellerLogin(false);
     setFieldErrors({});
     setVerificationFeedback(null);
 
@@ -103,7 +108,10 @@ export function LoginForm() {
       router.refresh();
     } catch (err: unknown) {
       if (err instanceof ApiError) {
-        if (err.status === 403 && err.code === "EMAIL_NOT_VERIFIED") {
+        if (err.code === "USE_SELLER_LOGIN") {
+          setSellerLogin(true);
+          setError(seller("useSeller"));
+        } else if (err.status === 403 && err.code === "EMAIL_NOT_VERIFIED") {
           setError(t("verifyBeforeSignIn"));
         } else if (err.errors) {
           setFieldErrors(
@@ -168,7 +176,7 @@ export function LoginForm() {
           className="flex items-start gap-3 rounded-lg border border-out/30 bg-out/10 px-4 py-3.5"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-out" />
-          <p className="min-w-0 text-sm leading-5 text-out">{error}</p>
+          <p className="min-w-0 text-sm leading-5 text-out">{error} {sellerLogin && <Link className="underline" href="/seller/login">{seller("login")}</Link>}</p>
         </div>
       )}
 

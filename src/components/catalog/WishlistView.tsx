@@ -8,7 +8,7 @@ import { useWishlist } from "@/lib/shop/wishlist";
 import { getWishlist } from "@/lib/api/wishlist";
 import { fetchProducts } from "@/lib/api/products-browser";
 import { productHref } from "@/lib/catalog/product";
-import { sessionStore } from "@/lib/session";
+import { hasShopSession, sessionStore } from "@/lib/session";
 import type { Product } from "@/lib/types/product";
 
 export function WishlistView() {
@@ -16,7 +16,7 @@ export function WishlistView() {
   const { ids, toggle } = useWishlist();
   const session = sessionStore.useSession();
   const [loaded, setLoaded] = useState<{ key: string; products: Product[]; error?: string }>();
-  const key = `${session.status}:${ids.join(",")}`;
+  const key = `${session.status}:${session.user?.role}:${ids.join(",")}`;
 
   useEffect(() => {
     if (session.status === "loading" || !ids.length) return;
@@ -24,7 +24,7 @@ export function WishlistView() {
 
     const load = async () => {
       try {
-        if (session.status === "authenticated") {
+        if (hasShopSession(session)) {
           const entries = await getWishlist();
           if (active) setLoaded({ key, products: entries.map(({ product }) => product) });
           return;

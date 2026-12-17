@@ -13,7 +13,7 @@ export function AccountLink({ mobile = false }: { mobile?: boolean }) {
 
   return (
     <Link
-      href={isAuthenticated ? "/account" : "/login"}
+      href={session.user?.role === "SELLER" ? "/seller" : isAuthenticated ? "/account" : "/login"}
       className={mobile
         ? "flex items-center gap-2 text-sm font-medium uppercase tracking-widest text-ink"
         : "flex items-center gap-2 text-sm text-ink transition-colors hover:text-loupe"}

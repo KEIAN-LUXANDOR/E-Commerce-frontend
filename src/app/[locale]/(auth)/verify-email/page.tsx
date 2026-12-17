@@ -24,6 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 type Props = PageProps<"/[locale]/verify-email">;
 
 export default async function VerifyEmailPage({ searchParams }: Props) {
+  const seller = await getTranslations("Seller");
   const t = await getTranslations("Customer.Auth");
   return (
     <div className="w-full min-w-0 space-y-7 text-center">
@@ -38,7 +39,7 @@ export default async function VerifyEmailPage({ searchParams }: Props) {
             {t("verifyEmail")}
           </h1>
           <p className="mx-auto max-w-sm text-sm leading-6 text-slate">
-            {t("verifyEmailDescription")}
+            {seller("verify")}
           </p>
         </div>
       </header>
@@ -60,10 +61,11 @@ export default async function VerifyEmailPage({ searchParams }: Props) {
           href="/login"
           className="btn btn-primary group inline-flex w-full items-center justify-center gap-2 py-3 text-xs font-semibold uppercase tracking-[0.14em]"
         >
-          {t("signIn")}
+          {seller("customer")}
           <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
         </Link>
 
+        <Link className="block text-sm underline" href="/seller/login">{seller("login")}</Link>
         <p className="text-xs leading-5 text-muted">
           {t("needVerificationLink")} {" "}
           <Link
