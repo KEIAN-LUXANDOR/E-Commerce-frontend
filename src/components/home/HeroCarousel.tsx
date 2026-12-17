@@ -173,7 +173,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
 
       <div className="page relative z-10 grid items-center gap-9 py-9 sm:gap-11 sm:py-12 md:grid-cols-[0.94fr_1.06fr] md:gap-12 md:py-14 lg:gap-16 lg:py-[4.5rem]">
         <div className="order-2 md:order-1">
-          {/* Stable live region: the keyed slide inside it remounts, the region does not. */}
+          {/* Stable live region: the keyed slide inside ititi it remounts, the region does not. */}
           <div aria-live="polite" aria-atomic="true">
             <div
               key={banner.id}
