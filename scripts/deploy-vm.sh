@@ -91,8 +91,11 @@ tar -xzf "$RELEASE" -C "$NEW_DIR"
 
 # Runtime secrets stay on the server; copy them into the new version
 install -m 600 "$APP_DIR/.env.production" "$NEW_DIR/.env.production"
+# The API is on this VM, so use loopback and preserve all other server env values.
+sed -i -E '/^[[:space:]]*(export[[:space:]]+)?API_INTERNAL_URL[[:space:]]*=/d' "$NEW_DIR/.env.production"
+printf '\nAPI_INTERNAL_URL=http://127.0.0.1:8080\n' >> "$NEW_DIR/.env.production"
 
-echo "==> Installing production dependencies"
+ echo "==> Installing production dependencies"
 if [ -d "$APP_DIR/node_modules" ] && cmp -s "$APP_DIR/package-lock.json" "$NEW_DIR/package-lock.json"; then
   echo "    package-lock.json unchanged -> reusing node_modules (fast, no extra RAM)"
   cp -al "$APP_DIR/node_modules" "$NEW_DIR/node_modules"
