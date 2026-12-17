@@ -19,7 +19,9 @@ issue, a log or a chat.
 3. **Upload release to VM** copies `release.tgz` to
    `/tmp/keian-frontend-release.tgz`, then checks its SHA-256 on the VM.
 4. **Deploy on VM** runs `scripts/deploy-vm.sh` over SSH (stage, switch,
-   restart PM2, health check, automatic rollback).
+   restart PM2, health check, automatic rollback). During staging, the script
+   preserves the VM's existing `.env.production` values and enforces
+   `API_INTERNAL_URL=http://127.0.0.1:8080` for the frontend-to-backend request.
 5. **Check live site** requests `https://keianluxandor.in`.
 6. **Remove SSH credentials** always runs.
 
@@ -78,7 +80,7 @@ az vm run-command invoke -g "$RG" -n kl-backend-vm --command-id RunShellScript \
 h=\$(getent passwd \"\$u\" | cut -d: -f6); g=\$(id -gn \"\$u\")
 install -d -m 700 -o \"\$u\" -g \"\$g\" \"\$h/.ssh\"
 touch \"\$h/.ssh/authorized_keys\"
-grep -qxF \"\$k\" \"\$h/.ssh/authorized_keys\" || printf '%s\n' \"\$k\" >> \"\$h/.ssh/authorized_keys\"
+grep -qxF \"\$k\" \"\$h/.ssh/authorized_keys\" || printf '%s\\n' \"\$k\" >> \"\$h/.ssh/authorized_keys\"
 chown \"\$u:\$g\" \"\$h/.ssh/authorized_keys\"; chmod 600 \"\$h/.ssh/authorized_keys\"
 ssh-keygen -lf \"\$h/.ssh/authorized_keys\""
 ```
