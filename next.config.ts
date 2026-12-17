@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 const apiUrl = (
   process.env.API_INTERNAL_URL?.trim() ||
@@ -15,6 +16,8 @@ const turbopackRoot = existsSync(join(frontendRoot, "node_modules", "next", "pac
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  // Preserve the listener origin when the HTTPS proxy forwards to a loopback address.
+  skipProxyUrlNormalize: true,
   async redirects() {
     return [
       {
@@ -52,4 +55,6 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+export default withNextIntl(nextConfig);

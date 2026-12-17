@@ -2,8 +2,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import {
   AlertCircle,
   ArrowRight,
@@ -28,7 +29,10 @@ const INPUT_CLASS =
   "h-12 w-full min-w-0 rounded-lg border bg-surface pl-11 pr-4 text-sm text-ink placeholder:text-muted transition-colors focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function LoginForm() {
+  const seller = useTranslations("Seller");
+  const [sellerLogin, setSellerLogin] = useState(false);
   const router = useRouter();
+  const t = useTranslations("Customer.Auth");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,6 +58,7 @@ export function LoginForm() {
   function handleEmailChange(value: string) {
     setEmail(value);
     setError("");
+    setSellerLogin(false);
     setVerificationFeedback(null);
     clearFieldError("email");
   }
@@ -61,6 +66,7 @@ export function LoginForm() {
   function handlePasswordChange(value: string) {
     setPassword(value);
     setError("");
+    setSellerLogin(false);
     clearFieldError("password");
   }
 
@@ -70,6 +76,7 @@ export function LoginForm() {
     if (loading) return;
 
     setError("");
+    setSellerLogin(false);
     setFieldErrors({});
     setVerificationFeedback(null);
 
@@ -101,8 +108,11 @@ export function LoginForm() {
       router.refresh();
     } catch (err: unknown) {
       if (err instanceof ApiError) {
-        if (err.status === 403 && err.code === "EMAIL_NOT_VERIFIED") {
-          setError("Please verify your email address before logging in.");
+        if (err.code === "USE_SELLER_LOGIN") {
+          setSellerLogin(true);
+          setError(seller("useSeller"));
+        } else if (err.status === 403 && err.code === "EMAIL_NOT_VERIFIED") {
+          setError(t("verifyBeforeSignIn"));
         } else if (err.errors) {
           setFieldErrors(
             Object.fromEntries(
@@ -110,13 +120,13 @@ export function LoginForm() {
             ),
           );
         } else {
-          setError(err.detail || "Invalid email or password.");
+          setError(err.detail || t("invalidCredentials"));
         }
       } else {
         setError(
           err instanceof Error
             ? err.message
-            : "An unexpected error occurred.",
+            : t("unexpectedError"),
         );
       }
 
@@ -134,7 +144,7 @@ export function LoginForm() {
       await resendVerification(normaliseEmail(email));
 
       setVerificationFeedback({
-        message: "If verification is needed, a new email has been sent.",
+        message: t("resendSent"),
         isError: false,
       });
     } catch (err: unknown) {
@@ -142,7 +152,7 @@ export function LoginForm() {
         message:
           err instanceof Error
             ? err.message
-            : "Could not resend verification email.",
+            : t("resendSent"),
         isError: true,
       });
     } finally {
@@ -166,7 +176,7 @@ export function LoginForm() {
           className="flex items-start gap-3 rounded-lg border border-out/30 bg-out/10 px-4 py-3.5"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-out" />
-          <p className="min-w-0 text-sm leading-5 text-out">{error}</p>
+          <p className="min-w-0 text-sm leading-5 text-out">{error} {sellerLogin && <Link className="underline" href="/seller/login">{seller("login")}</Link>}</p>
         </div>
       )}
 
@@ -177,7 +187,7 @@ export function LoginForm() {
             htmlFor="login-email"
             className="mb-2 block text-xs font-semibold tracking-wide text-ink"
           >
-            Email Address
+            {t("emailAddress")}
           </label>
 
           <div className="relative">
@@ -201,7 +211,7 @@ export function LoginForm() {
                   ? "border-out focus:border-out focus:ring-out/10"
                   : "border-line hover:border-slate/60 focus:border-ink focus:ring-ink/10"
               }`}
-              placeholder="Enter your registered email"
+              placeholder={t("registeredEmail")}
               required
               disabled={loading}
             />
@@ -220,14 +230,14 @@ export function LoginForm() {
               htmlFor="login-password"
               className="text-xs font-semibold tracking-wide text-ink"
             >
-              Password
+              {t("password")}
             </label>
 
             <Link
               href="/forgot-password"
               className="shrink-0 text-xs font-medium text-slate transition-colors hover:text-ink hover:underline"
             >
-              Forgot password?
+              {t("forgotPassword")}
             </Link>
           </div>
 
@@ -254,7 +264,7 @@ export function LoginForm() {
                   ? "border-out focus:border-out focus:ring-out/10"
                   : "border-line hover:border-slate/60 focus:border-ink focus:ring-ink/10"
               }`}
-              placeholder="Enter your password"
+              placeholder={t("enterPassword")}
               required
               disabled={loading}
             />
@@ -263,7 +273,7 @@ export function LoginForm() {
               type="button"
               onClick={() => setShowPassword((current) => !current)}
               disabled={loading}
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? t("hidePassword") : t("showPassword")}
               aria-pressed={showPassword}
               className="absolute right-3 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded text-slate transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:opacity-50"
             >
@@ -294,12 +304,12 @@ export function LoginForm() {
           !loading ? <ArrowRight className="size-4" /> : undefined
         }
       >
-        Sign In
+        {t("signIn")}
       </Button>
 
       {/* Verification */}
       <section
-        aria-label="Email verification"
+        aria-label={t("verifyEmail")}
         className="rounded-xl border border-line bg-stone/40 p-4 sm:p-5"
       >
         <div className="flex min-w-0 items-start gap-3">
@@ -309,11 +319,11 @@ export function LoginForm() {
 
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-semibold leading-5 text-ink">
-              Haven&apos;t verified your email?
+              {t("verifyEmail")}
             </h3>
 
             <p className="mt-1 text-xs leading-5 text-slate">
-              Request another verification email to activate your account.
+              {t("verifyEmailDescription")}
             </p>
           </div>
         </div>
@@ -327,11 +337,11 @@ export function LoginForm() {
           {resending ? (
             <>
               <span className="size-3 animate-spin rounded-full border-2 border-slate/30 border-t-ink" />
-              Sending verification email...
+              {t("loadingDots")}
             </>
           ) : (
             <>
-              Resend verification email
+              {t("resendVerification")}
               <ArrowRight className="size-3.5" />
             </>
           )}
@@ -355,13 +365,13 @@ export function LoginForm() {
       {/* Registration */}
       <div className="border-t border-line pt-5 text-center">
         <div className="flex flex-wrap items-center justify-center gap-x-1 text-sm text-slate">
-          <span>Don&apos;t have an account?</span>
+          <span>{t("noAccount")}</span>
 
           <Link
             href="/register"
             className="whitespace-nowrap font-semibold text-ink underline-offset-4 transition-colors hover:text-slate hover:underline"
           >
-            Create an account
+            {t("createAccount")}
           </Link>
         </div>
       </div>

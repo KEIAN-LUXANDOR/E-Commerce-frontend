@@ -2,8 +2,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useRouter } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import {
   ArrowUpRight,
   BadgeCheck,
@@ -129,6 +130,8 @@ function SecurityItem({
 /* -------------------------------------------------------------------------- */
 
 export function ProfileEditor() {
+  const t = useTranslations("Customer.Account");
+  const common = useTranslations("Customer.Common");
   const router = useRouter();
   const session = sessionStore.useSession();
   const user = session?.user;
@@ -154,7 +157,7 @@ export function ProfileEditor() {
     return (
       <div className="flex min-h-64 items-center justify-center rounded-2xl border border-line bg-surface px-6 py-12 text-slate">
         <Loader2 className="size-5 animate-spin text-brand-anchor" />
-        <span className="ml-3 text-sm">Loading your profile...</span>
+        <span className="ml-3 text-sm">{t("loadingProfile")}</span>
       </div>
     );
   }
@@ -169,18 +172,17 @@ export function ProfileEditor() {
         </div>
 
         <h2 className="relative font-serif text-2xl font-medium text-ink sm:text-3xl">
-          Your account awaits
+          {t("yourAccount")}
         </h2>
 
         <p className="relative mx-auto mt-3 max-w-sm text-sm leading-6 text-slate">
-          Sign in to manage your personal details, orders, and diamond
-          certificates.
+          {t("signInToManage")}
         </p>
 
         <div className="relative mt-7">
           <Link href="/login?next=%2Faccount" className="inline-block">
             <Button size="lg" className="w-full sm:w-auto">
-              Sign In to Your Account
+              {t("signInToYourAccount")}
               <ArrowUpRight className="ml-2 size-4" />
             </Button>
           </Link>
@@ -196,14 +198,14 @@ export function ProfileEditor() {
 
     try {
       await resendVerification(user.email);
-      showToast("Verification link sent to your email", {
+      showToast(t("emailResendToast"), {
         tone: "success",
       });
     } catch (cause: unknown) {
       showToast(
         cause instanceof ApiError
-          ? cause.detail || "Could not resend email"
-          : "Could not resend verification email",
+          ? cause.detail || t("couldNotResend")
+          : t("couldNotResend"),
         { tone: "error" }
       );
     } finally {
@@ -225,16 +227,16 @@ export function ProfileEditor() {
       });
 
       sessionStore.setAuthenticated(updatedUser);
-      showToast("Profile updated successfully", { tone: "success" });
+      showToast(t("profileUpdatedToast"), { tone: "success" });
       router.refresh();
     } catch (err: unknown) {
       if (err instanceof ApiError) {
-        setError(err.detail || "Failed to update profile.");
+        setError(err.detail || t("profileUpdateFailed"));
       } else {
         setError(
           err instanceof Error
             ? err.message
-            : "An unexpected error occurred."
+            : common("unavailable")
         );
       }
     } finally {
@@ -263,17 +265,17 @@ export function ProfileEditor() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate">
-                Personal account
+                {t("personalAccount")}
               </p>
 
               <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-stone px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-slate">
                 <span className="size-1.5 rounded-full bg-brand-accent" />
-                Active
+                {t("active")}
               </span>
             </div>
 
             <h2 className="mt-2 break-words font-serif text-2xl font-medium tracking-tight text-ink sm:text-3xl">
-              {user.fullName || "Your Profile"}
+              {user.fullName || t("personalProfile")}
             </h2>
 
             <p className="mt-1 break-all text-sm text-slate">
@@ -283,11 +285,11 @@ export function ProfileEditor() {
 
           <div className="hidden shrink-0 border-l border-line pl-7 sm:block">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-              Account status
+              {t("accountStatus")}
             </p>
             <p className="mt-2 flex items-center gap-2 text-sm font-medium text-ink">
               <ShieldCheck className="size-4 text-brand-anchor" />
-              In good standing
+              {t("inGoodStanding")}
             </p>
           </div>
         </div>
@@ -299,15 +301,15 @@ export function ProfileEditor() {
         <div className="min-w-0 space-y-5">
           <section className="overflow-hidden rounded-2xl border border-line bg-surface">
             <SectionHeading
-              title="Personal details"
-              description="Manage your contact information"
+              title={t("personalDetails")}
+              description={t("manageContact")}
               icon={<UserRound className="size-4" />}
             />
 
             <form onSubmit={handleSubmit} className="space-y-7 p-5 sm:p-7">
               {/* Email */}
               <div className="space-y-2">
-                <FieldLabel htmlFor="email">Email address</FieldLabel>
+                <FieldLabel htmlFor="email">{t("emailAddress")}</FieldLabel>
 
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate" />
@@ -322,12 +324,12 @@ export function ProfileEditor() {
                   />
 
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-line bg-surface px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-muted">
-                    Locked
+                    {t("locked")}
                   </span>
                 </div>
 
                 <p className="text-[11px] text-muted">
-                  Your account email cannot be changed.
+                  {t("emailCannotChange")}
                 </p>
               </div>
 
@@ -335,7 +337,7 @@ export function ProfileEditor() {
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
                 <div className="space-y-2">
                   <FieldLabel htmlFor="name">
-                    Full name <span className="text-brand-accent">*</span>
+                    {t("fullName")} <span className="text-brand-accent">*</span>
                   </FieldLabel>
 
                   <div className="relative">
@@ -347,7 +349,7 @@ export function ProfileEditor() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       autoComplete="name"
-                      placeholder="Enter your full name"
+                      placeholder={t("fullName")}
                       className={inputClass}
                       required
                     />
@@ -356,9 +358,9 @@ export function ProfileEditor() {
 
                 <div className="space-y-2">
                   <FieldLabel htmlFor="phone">
-                    Mobile number{" "}
+                    {t("mobileNumber")}{" "}
                     <span className="ml-1 font-normal text-muted">
-                      (Optional)
+                      ({t("optional")})
                     </span>
                   </FieldLabel>
 
@@ -372,13 +374,13 @@ export function ProfileEditor() {
                       onChange={(e) => setPhone(e.target.value)}
                       autoComplete="tel"
                       inputMode="tel"
-                      placeholder="e.g. 9876543210"
+                      placeholder={t("mobileNumber")}
                       className={inputClass}
                     />
                   </div>
 
                   <p className="text-[11px] leading-5 text-muted">
-                    Used for delivery coordination.
+                    {t("usedForDelivery")}
                   </p>
                 </div>
               </div>
@@ -404,14 +406,14 @@ export function ProfileEditor() {
                   leftIcon={<LogOut className="size-4" />}
                   className="w-full sm:w-auto"
                 >
-                  Sign Out
+                  {t("signOut")}
                 </Button>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                   {!isUnchanged && (
                     <span className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-brand-anchor">
                       <span className="size-1.5 rounded-full bg-brand-accent" />
-                      Unsaved changes
+                      {t("unsavedChanges")}
                     </span>
                   )}
 
@@ -422,7 +424,7 @@ export function ProfileEditor() {
                     isLoading={loading}
                     className="w-full sm:w-auto"
                   >
-                    Save Changes
+                    {t("saveChanges")}
                     {!loading && <ChevronRight className="ml-1 size-4" />}
                   </Button>
                 </div>
@@ -442,10 +444,10 @@ export function ProfileEditor() {
 
               <div>
                 <h3 className="text-sm font-semibold text-ink">
-                  Account security
+                  {t("accountProtection")}
                 </h3>
                 <p className="mt-0.5 text-[11px] text-slate">
-                  Verification and protection
+                  {t("verificationAndProtection")}
                 </p>
               </div>
             </div>
@@ -453,21 +455,21 @@ export function ProfileEditor() {
             <div className="px-5">
               <SecurityItem
                 icon={<Mail className="size-4" />}
-                title="Email verification"
+                title={t("emailVerification")}
                 description={
                   user.emailVerified
-                    ? "Your email address has been successfully verified."
-                    : "Your email address still needs verification."
+                    ? t("verificationSuccess")
+                    : t("verificationPending")
                 }
                 status={
                   user.emailVerified ? (
                     <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-ok">
                       <Check className="size-3" />
-                      Verified
+                      {t("verified")}
                     </span>
                   ) : (
                     <span className="rounded-full border border-low/30 bg-low-tint px-2 py-1 text-[9px] font-semibold text-low">
-                      Pending
+                      {t("pending")}
                     </span>
                   )
                 }
@@ -476,11 +478,11 @@ export function ProfileEditor() {
               <div className="border-t border-line">
                 <SecurityItem
                   icon={<LockKeyhole className="size-4" />}
-                  title="Account protection"
-                  description="Your account is accessed through your registered sign-in credentials."
+                  title={t("accountProtection")}
+                  description={t("registeredCredentials")}
                   status={
                     <span className="text-[10px] font-medium text-slate">
-                      Enabled
+                      {t("enabled")}
                     </span>
                   }
                 />
@@ -489,15 +491,15 @@ export function ProfileEditor() {
               <div className="border-t border-line">
                 <SecurityItem
                   icon={<Phone className="size-4" />}
-                  title="Contact information"
+                  title={t("contactInformation")}
                   description={
                     phone.trim()
-                      ? "A mobile number is saved to your profile."
-                      : "Add a mobile number to help coordinate deliveries."
+                    ? t("added")
+                      : t("usedForDelivery")
                   }
                   status={
                     <span className="text-[10px] font-medium text-slate">
-                      {phone.trim() ? "Added" : "Optional"}
+                      {phone.trim() ? t("added") : t("optional")}
                     </span>
                   }
                 />
@@ -510,11 +512,10 @@ export function ProfileEditor() {
                   <Clock3 className="mt-0.5 size-4 shrink-0 text-low" />
                   <div>
                     <p className="text-xs font-semibold text-ink">
-                      Verification required
+                      {t("verificationRequired")}
                     </p>
                     <p className="mt-1 text-[11px] leading-5 text-slate">
-                      Verify your email to access ordering and high-resolution
-                      diamond certificates.
+                      {t("verifyEmailAccess")}
                     </p>
                   </div>
                 </div>
@@ -531,7 +532,7 @@ export function ProfileEditor() {
                   }
                   className="mt-4 w-full"
                 >
-                  Resend Verification Email
+                  {t("resendVerification")}
                 </Button>
               </div>
             )}
@@ -540,7 +541,7 @@ export function ProfileEditor() {
               <div className="border-t border-line bg-ok-bg/30 px-5 py-3">
                 <p className="flex items-center gap-2 text-[11px] font-medium text-ok">
                   <BadgeCheck className="size-4" />
-                  Your email verification is complete.
+                  {t("verificationComplete")}
                 </p>
               </div>
             )}
@@ -556,13 +557,11 @@ export function ProfileEditor() {
               </div>
 
               <h3 className="mt-4 text-sm font-semibold text-ink">
-                Your details, protected.
+                {t("detailsProtected")}
               </h3>
 
               <p className="mt-2 text-xs leading-6 text-slate">
-                Your contact information helps us manage your orders and
-                coordinate secure delivery. Keep your details up to date for a
-                smoother experience.
+                {t("protectedDescription")}
               </p>
             </div>
           </section>

@@ -1,15 +1,17 @@
 import { Award, ShieldCheck, Truck, Sparkles, CheckCircle2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Marquee } from "@/components/ui/marquee";
 
 export function EditorialMarqueeRibbon() {
+  const t = useTranslations("HomePage");
   const credentials = [
-    { icon: Award, label: "GIA Graded & Laser-Inscribed" },
-    { icon: Award, label: "IGI Laboratory Certified" },
-    { icon: ShieldCheck, label: "100% Conflict-Free Kimberley Compliant" },
-    { icon: Sparkles, label: "40x Macro Video Inspection" },
-    { icon: Truck, label: "Complimentary India Delivery" },
-    { icon: CheckCircle2, label: "30-Day Returns" },
-    { icon: ShieldCheck, label: "Surat Showroom" },
+    { icon: Award, label: t("trustGia") },
+    { icon: Award, label: t("trustIgi") },
+    { icon: ShieldCheck, label: t("trustConflictFree") },
+    { icon: Sparkles, label: t("trustVideoInspection") },
+    { icon: Truck, label: t("trustIndiaDelivery") },
+    { icon: CheckCircle2, label: t("trustReturns") },
+    { icon: ShieldCheck, label: t("trustShowroom") },
   ];
 
   return (

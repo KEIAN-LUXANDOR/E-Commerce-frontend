@@ -3,8 +3,9 @@
 import { formatPrice } from "@/lib/format";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { Search, X } from "lucide-react";
 import { ShapeIcon } from "@/components/art/ShapeIcon";
 import { fetchProducts } from "@/lib/api/products-browser";
@@ -27,13 +28,15 @@ function formatPriceFromCents(cents?: number | null): string {
 
 export function SearchBox({
   className = "",
-  placeholder = "Search diamonds...",
+  placeholder,
   defaultValue = "",
   initialQuery = "",
   onNavigate,
   autoFocus = false,
 }: SearchBoxProps) {
   const router = useRouter();
+  const t = useTranslations("Customer.Search");
+  const searchPlaceholder = placeholder ?? t("searchDiamonds");
   const [query, setQuery] = useState(defaultValue || initialQuery);
   const [results, setResults] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
@@ -104,8 +107,8 @@ export function SearchBox({
             setQuery(e.target.value);
             setOpen(true);
           }}
-          placeholder={placeholder}
-          aria-label="Search diamonds"
+          placeholder={searchPlaceholder}
+          aria-label={t("searchDiamonds")}
           className="h-9 w-full rounded-sm border border-line bg-surface pl-8 pr-7 text-xs text-ink placeholder:text-slate/80 focus:border-loupe focus:outline-none focus:ring-1 focus:ring-loupe transition-colors"
         />
         {query && (
@@ -115,7 +118,7 @@ export function SearchBox({
               setQuery("");
               setResults([]);
             }}
-            aria-label="Clear search"
+            aria-label={t("clearSearch")}
             className="absolute right-2 text-slate hover:text-ink"
           >
             <X className="h-3.5 w-3.5" />
@@ -126,7 +129,7 @@ export function SearchBox({
       {open && query.trim().length >= 2 && (
         <div className="absolute right-0 top-full z-50 mt-1.5 w-72 sm:w-80 rounded-[4px] border border-line bg-surface shadow-lg">
           {loading ? (
-            <div className="px-4 py-3 text-xs text-slate">Searching diamonds…</div>
+            <div className="px-4 py-3 text-xs text-slate">{t("loadingResults")}</div>
           ) : results.length > 0 ? (
             <ul className="divide-y divide-line">
               {results.map((item) => {
@@ -179,13 +182,13 @@ export function SearchBox({
                   onClick={handleSubmit}
                   className="w-full px-3.5 py-2 text-left text-xs font-medium text-loupe hover:bg-platinum transition-colors"
                 >
-                  See all results for &ldquo;{query.trim()}&rdquo; →
+                  {t("seeAllResults", { query: query.trim() })} →
                 </button>
               </li>
             </ul>
           ) : (
             <div className="px-4 py-3 text-xs text-slate">
-              No quick matches. Press Enter to search all diamonds.
+              {t("noQuickMatches")}
             </div>
           )}
         </div>

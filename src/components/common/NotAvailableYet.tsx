@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { MessageCircle, Phone } from "lucide-react";
 import { phoneHref, site, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,9 @@ export function NotAvailableYet({
   title,
   children,
   whatsappText,
+  whatsappLabel,
+  phoneLabel,
+  contactLabel,
   className,
   compact,
 }: {
@@ -18,10 +22,14 @@ export function NotAvailableYet({
   children?: React.ReactNode;
   /** Pre-filled WhatsApp message */
   whatsappText?: string;
+  whatsappLabel?: string;
+  phoneLabel?: string;
+  contactLabel?: string;
   className?: string;
   compact?: boolean;
 }) {
-  const wa = whatsappLink(whatsappText);
+  const t = useTranslations("Customer.Components");
+  const wa = whatsappLink(whatsappText ?? t("whatsappDefaultMessage"));
   const tel = phoneHref();
   return (
     <div role="status" className={cn("border border-line bg-stone", compact ? "p-4" : "p-6 sm:p-8", className)}>
@@ -30,16 +38,16 @@ export function NotAvailableYet({
       <div className="mt-4 flex flex-wrap gap-2">
         {wa && (
           <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
-            <MessageCircle className="size-4" aria-hidden /> WhatsApp us
+            <MessageCircle className="size-4" aria-hidden /> {whatsappLabel ?? t("whatsappUs")}
           </a>
         )}
         {tel && (
           <a href={tel} className="btn btn-secondary">
-            <Phone className="size-4" aria-hidden /> Call {site.phone}
+            <Phone className="size-4" aria-hidden /> {phoneLabel ?? `${t("call")} ${site.phone}`}
           </a>
         )}
         <Link href="/contact" className="btn btn-secondary">
-          Contact us
+          {contactLabel ?? t("contactUs")}
         </Link>
       </div>
     </div>

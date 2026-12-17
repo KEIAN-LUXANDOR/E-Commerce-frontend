@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/format";
 
 /**
@@ -10,7 +13,7 @@ export function SummaryLines({
   couponCode,
   shippingPaise = 0,
   totalPaise,
-  totalLabel = "Total",
+  totalLabel,
 }: {
   subtotalPaise: number;
   discountPaise?: number;
@@ -19,24 +22,25 @@ export function SummaryLines({
   totalPaise: number;
   totalLabel?: string;
 }) {
+  const t = useTranslations("Customer.Components");
   return (
     <dl className="space-y-2 text-sm">
       <div className="flex justify-between">
-        <dt className="text-slate">Subtotal</dt>
+        <dt className="text-slate">{t("subtotal")}</dt>
         <dd className="tabular-nums">{formatPrice(subtotalPaise)}</dd>
       </div>
       {discountPaise > 0 && (
         <div className="flex justify-between text-ok">
-          <dt>Discount{couponCode ? ` (${couponCode})` : ""}</dt>
+          <dt>{t("discount")}{couponCode ? ` (${couponCode})` : ""}</dt>
           <dd className="tabular-nums">−{formatPrice(discountPaise)}</dd>
         </div>
       )}
       <div className="flex justify-between">
-        <dt className="text-slate">Delivery</dt>
-        <dd>{shippingPaise > 0 ? formatPrice(shippingPaise) : "Free"}</dd>
+        <dt className="text-slate">{t("delivery")}</dt>
+        <dd>{shippingPaise > 0 ? formatPrice(shippingPaise) : t("free")}</dd>
       </div>
       <div className="flex items-baseline justify-between border-t border-line pt-3">
-        <dt className="font-medium">{totalLabel}</dt>
+        <dt className="font-medium">{totalLabel || t("total")}</dt>
         <dd className="font-serif text-3xl tabular-nums">{formatPrice(totalPaise)}</dd>
       </div>
     </dl>

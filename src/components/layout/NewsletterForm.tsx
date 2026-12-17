@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/stores";
 import { isEnabled } from "@/config/features";
 import { subscribeNewsletter } from "@/lib/api/support";
@@ -9,6 +10,7 @@ import { subscribeNewsletter } from "@/lib/api/support";
  * Newsletter sign-up with explicit consent (required under India's DPDP Act).
  */
 export function NewsletterForm() {
+  const t = useTranslations("Newsletter");
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string>();
@@ -18,15 +20,15 @@ export function NewsletterForm() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!enabled) {
-      setError("Online newsletter subscription will open with our next catalog drop.");
+      setError(t("unavailable"));
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError("Enter a valid email address like name@example.com.");
+      setError(t("invalidEmail"));
       return;
     }
     if (!consent) {
-      setError("Please agree to receive updates about new certified diamonds.");
+      setError(t("consentRequired"));
       return;
     }
 
@@ -36,9 +38,9 @@ export function NewsletterForm() {
       await subscribeNewsletter(email.trim());
       setEmail("");
       setConsent(false);
-      showToast("Thank you for subscribing. You will receive private notifications when new stones arrive.", { tone: "success" });
+      showToast(t("success"), { tone: "success" });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not subscribe. Please try again.");
+      setError(cause instanceof Error ? cause.message : t("failure"));
     } finally {
       setBusy(false);
     }
@@ -48,13 +50,13 @@ export function NewsletterForm() {
     <form noValidate className="mt-4 space-y-3" onSubmit={submit}>
       <div className="flex gap-2">
         <label htmlFor="newsletter-email" className="sr-only">
-          Email address
+          {t("email")}
         </label>
         <input
           id="newsletter-email"
           type="email"
           autoComplete="email"
-          placeholder="Email address"
+          placeholder={t("email")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           disabled={!enabled || busy}
@@ -67,7 +69,7 @@ export function NewsletterForm() {
           disabled={!enabled || busy}
           className="btn btn-bronze shrink-0 disabled:opacity-60 text-xs uppercase tracking-wider"
         >
-          {busy ? "Subscribing..." : "Subscribe"}
+          {busy ? t("subscribing") : t("subscribe")}
         </button>
       </div>
       <label className="flex items-start gap-2 text-xs text-white/70 select-none">
@@ -78,7 +80,7 @@ export function NewsletterForm() {
           disabled={!enabled || busy}
           className="mt-0.5 size-3.5 accent-ink disabled:opacity-60"
         />
-        <span>I agree to receive private alerts regarding new certified loose diamonds. Unsubscribe anytime.</span>
+        <span>{t("consent")}</span>
       </label>
       {error && (
         <p id="newsletter-error" className="text-xs text-out">
@@ -87,7 +89,7 @@ export function NewsletterForm() {
       )}
       {!enabled && (
         <p className="text-[11px] text-white/60 italic">
-          Private Dispatch alerts are scheduled to go live with the upcoming collection.
+          {t("comingSoon")}
         </p>
       )}
     </form>

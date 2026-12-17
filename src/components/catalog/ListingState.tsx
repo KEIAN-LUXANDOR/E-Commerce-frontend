@@ -1,8 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { createContext, useContext, useTransition, type ReactNode } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { SearchX, AlertCircle } from "lucide-react";
 import { toShopSearch } from "@/lib/catalog/query";
 import type { Origin, ProductQuery } from "@/lib/types/product";
@@ -151,6 +152,7 @@ export interface ListingEmptyProps {
 // `total` and `totalItems` are taken out so they are not passed on to the DOM element
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function ListingState({ kind = "empty", message, resetHref, total, totalItems, ...rest }: ListingEmptyProps) {
+  const t = useTranslations("Customer.Components");
   return (
     <div className="flex flex-col items-center justify-center py-24 px-4 text-center" {...rest}>
       {kind === "error" ? (
@@ -160,11 +162,11 @@ export function ListingState({ kind = "empty", message, resetHref, total, totalI
       )}
       
       <h3 className="text-lg font-medium text-ink mb-2">
-        {kind === "error" ? "Something went wrong" : "No results found"}
+        {kind === "error" ? t("somethingWentWrong") : t("noResultsFound")}
       </h3>
       
       <p className="text-sm text-slate max-w-md mx-auto mb-8">
-        {message || "We couldn't find any diamonds matching your exact criteria."}
+        {message || t("criteriaNoMatch")}
       </p>
       
       {resetHref && (
@@ -172,7 +174,7 @@ export function ListingState({ kind = "empty", message, resetHref, total, totalI
           href={resetHref}
           className="inline-flex h-11 items-center justify-center border border-ink bg-surface px-8 text-xs font-medium uppercase tracking-widest text-ink hover:bg-platinum transition-colors"
         >
-          Clear Filters
+          {t("clearFilters")}
         </Link>
       )}
     </div>

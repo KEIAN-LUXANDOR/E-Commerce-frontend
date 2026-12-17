@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { SaveButton } from "@/components/product/SaveButton";
 import { AddToCartButton } from "@/components/product/AddToCartButton";
 import { formatPrice } from "@/lib/format";
@@ -13,6 +14,8 @@ interface ProductTableProps {
 }
 
 export function ProductTable({ products }: ProductTableProps) {
+  const t = useTranslations("Customer.Components");
+  const catalogT = useTranslations("Customer.Catalog");
   if (!products || products.length === 0) {
     return null;
   }
@@ -22,14 +25,14 @@ export function ProductTable({ products }: ProductTableProps) {
       <table className="w-full text-left text-sm whitespace-nowrap">
         <thead>
           <tr className="border-b border-line text-xs uppercase tracking-widest text-slate bg-platinum">
-            <th className="p-4 font-medium">Diamond</th>
-            <th className="p-4 font-medium">Shape</th>
-            <th className="p-4 font-medium">Carat</th>
-            <th className="p-4 font-medium">Color</th>
-            <th className="p-4 font-medium">Clarity</th>
-            <th className="p-4 font-medium">Cut</th>
-            <th className="p-4 font-medium">Price</th>
-            <th className="p-4 font-medium text-right">Actions</th>
+            <th className="p-4 font-medium">{t("diamond")}</th>
+            <th className="p-4 font-medium">{t("shape")}</th>
+            <th className="p-4 font-medium">{t("carat")}</th>
+            <th className="p-4 font-medium">{t("colour")}</th>
+            <th className="p-4 font-medium">{t("clarity")}</th>
+            <th className="p-4 font-medium">{t("cut")}</th>
+            <th className="p-4 font-medium">{t("price")}</th>
+            <th className="p-4 font-medium text-right">{t("actions")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -38,16 +41,17 @@ export function ProductTable({ products }: ProductTableProps) {
             const d = product.diamond;
             const href = productHref(product.slug);
             const title = shortTitle(product);
-            const priceDisplay = variant ? formatPrice(variant.pricePaise) : "Price on request";
-            const shapeDisplay = d?.shape ? shapeLabel(d.shape) : "Loose Diamond";
+            const priceDisplay = variant ? formatPrice(variant.pricePaise) : t("priceOnRequest");
+            const shapeKey = d?.shape ? ({ ROUND: "shapeRound", OVAL: "shapeOval", CUSHION: "shapeCushion", EMERALD: "shapeEmerald", PEAR: "shapePear", PRINCESS: "shapePrincess", RADIANT: "shapeRadiant", ASSCHER: "shapeAsscher", MARQUISE: "shapeMarquise", HEART: "shapeHeart" } as const)[d.shape] : undefined;
+            const shapeDisplay = shapeKey ? catalogT(shapeKey) : d?.shape ? shapeLabel(d.shape) : t("looseDiamond");
             const caratDisplay = d?.carat ? `${d.carat.toFixed(2)} ct` : "—";
             const colorDisplay = d?.color ?? "—";
             const clarityDisplay = d?.clarity ?? "—";
             let cutDisplay = "—";
             if (d?.cut) {
-              cutDisplay = cutLabel(d.cut);
+              cutDisplay = translateGrade(cutLabel(d.cut), t);
             } else if (d) {
-              cutDisplay = "Fancy / Natural";
+              cutDisplay = t("fancyNatural");
             }
 
             return (
@@ -76,6 +80,13 @@ export function ProductTable({ products }: ProductTableProps) {
       </table>
     </div>
   );
+}
+
+function translateGrade(value: string, t: ReturnType<typeof useTranslations>): string {
+  const keys: Record<string, "ideal" | "excellent" | "veryGood" | "good" | "fair" | "notGraded"> = {
+    Ideal: "ideal", Excellent: "excellent", "Very good": "veryGood", Good: "good", Fair: "fair", "Not graded": "notGraded",
+  };
+  return keys[value] ? t(keys[value]) : value;
 }
 
 export default ProductTable;

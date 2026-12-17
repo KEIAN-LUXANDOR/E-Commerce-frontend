@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { register, resendVerification } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
@@ -11,6 +12,7 @@ import { getCallingCode } from "@/lib/market/address-validation";
 import { Button } from "@/components/ui/button";
 
 export function RegisterForm() {
+  const t = useTranslations("Customer.Auth");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -65,11 +67,11 @@ export function RegisterForm() {
           setError(
             err.detail ||
             err.title ||
-            "Registration failed. An account with this email may already exist."
+            t("unexpectedError")
           );
         }
       } else {
-        setError(err instanceof Error ? err.message : "An unexpected error occurred.");
+        setError(err instanceof Error ? err.message : t("unexpectedErrorText"));
       }
       setLoading(false);
     }
@@ -80,9 +82,9 @@ export function RegisterForm() {
     setError("");
     try {
       await resendVerification(normaliseEmail(email));
-      setError("If verification is needed, a new email has been sent.");
+      setError(t("resendSent"));
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : "Could not resend verification email.");
+      setError(cause instanceof Error ? cause.message : t("resendSent"));
     } finally {
       setResending(false);
     }
@@ -95,9 +97,9 @@ export function RegisterForm() {
           <div className="mx-auto grid size-12 place-items-center rounded-full bg-ok text-white">
             <CheckCircle2 className="size-6" />
           </div>
-          <h2 className="font-serif text-2xl text-ink">Check your email</h2>
+          <h2 className="font-serif text-2xl text-ink">{t("checkEmail")}</h2>
           <p className="text-sm text-slate leading-relaxed">
-            We sent a verification link to <strong className="text-ink font-semibold">{email}</strong>. Please verify your address before signing in.
+            {t("verificationLinkSentTo", { email })} {t("verifyBeforeSignIn")}
           </p>
         </div>
         {error && <p role="status" className="text-sm text-slate">{error}</p>}
@@ -110,11 +112,11 @@ export function RegisterForm() {
             className="w-full"
             isLoading={resending}
           >
-            Resend verification email
+            {t("resendVerification")}
           </Button>
           <Link href="/login" className="block w-full">
             <Button variant="secondary" size="lg" className="w-full">
-              Back to sign in
+              {t("backToSignIn")}
             </Button>
           </Link>
         </div>
@@ -133,7 +135,7 @@ export function RegisterForm() {
       <div className="space-y-4">
         <div>
           <label htmlFor="fullName" className="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
-            Full Name *
+            {t("fullName")} *
           </label>
           <input
             id="fullName"
@@ -143,7 +145,7 @@ export function RegisterForm() {
             className={`w-full h-12 rounded-lg border bg-surface px-4 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-loupe/20 transition-all ${
               fieldErrors.fullName ? "border-out focus:border-out" : "border-line focus:border-ink"
             }`}
-            placeholder="e.g. Riya Shah"
+            placeholder={t("namePlaceholder")}
             required
           />
           {fieldErrors.fullName && <p className="mt-1 text-xs text-out">{fieldErrors.fullName}</p>}
@@ -151,7 +153,7 @@ export function RegisterForm() {
 
         <div>
           <label htmlFor="email" className="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
-            Email Address *
+            {t("emailAddress")} *
           </label>
           <input
             id="email"
@@ -161,7 +163,7 @@ export function RegisterForm() {
             className={`w-full h-12 rounded-lg border bg-surface px-4 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-loupe/20 transition-all ${
               fieldErrors.email ? "border-out focus:border-out" : "border-line focus:border-ink"
             }`}
-            placeholder="e.g. riya@example.com"
+            placeholder={t("emailPlaceholder")}
             required
           />
           {fieldErrors.email && <p className="mt-1 text-xs text-out">{fieldErrors.email}</p>}
@@ -169,10 +171,10 @@ export function RegisterForm() {
 
         <div>
           <label htmlFor="phone" className="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
-            Mobile Number (Optional)
+            {t("phoneOptional")}
           </label>
           <div className="grid grid-cols-[minmax(110px,150px)_1fr] gap-2">
-            <label htmlFor="phone-country" className="sr-only">Phone country</label>
+            <label htmlFor="phone-country" className="sr-only">{t("phoneCountry")}</label>
             <select
               id="phone-country"
               value={phoneCountry}
@@ -209,19 +211,19 @@ export function RegisterForm() {
                 className={`h-12 w-full min-w-0 rounded-lg border bg-surface pl-14 pr-4 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-loupe/20 transition-all ${
                   fieldErrors.phone ? "border-out focus:border-out" : "border-line focus:border-ink"
                 }`}
-                placeholder="Phone number"
+                placeholder={t("phone")}
               />
             </div>
           </div>
           <p id="phone-help" className="mt-1 text-xs text-slate">
-            Enter a local number or the complete international number.
+            {t("localOrInternationalPhone")}
           </p>
           {fieldErrors.phone && <p id="phone-error" role="alert" className="mt-1 text-xs text-out">{fieldErrors.phone}</p>}
         </div>
 
         <div>
           <label htmlFor="password" className="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
-            Password *
+            {t("password")} *
           </label>
           <input
             id="password"
@@ -231,7 +233,7 @@ export function RegisterForm() {
             className={`w-full h-12 rounded-lg border bg-surface px-4 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-loupe/20 transition-all ${
               fieldErrors.password ? "border-out focus:border-out" : "border-line focus:border-ink"
             }`}
-            placeholder="Minimum 8 characters"
+            placeholder={t("minimumPassword")}
             required
           />
           {fieldErrors.password && <p className="mt-1 text-xs text-out">{fieldErrors.password}</p>}
@@ -246,14 +248,14 @@ export function RegisterForm() {
           isLoading={loading}
           rightIcon={!loading ? <ArrowRight className="size-4" /> : undefined}
         >
-          Create Account
+          {t("createAccount")}
         </Button>
       </div>
 
       <div className="text-center text-sm text-slate pt-2">
-        Already have an account?{" "}
+        {t("alreadyAccount")} {" "}
         <Link href="/login" className="font-semibold text-ink hover:underline">
-          Sign In →
+          {t("signIn")} →
         </Link>
       </div>
     </form>

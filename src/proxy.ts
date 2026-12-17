@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import createMiddleware from "next-intl/middleware";
+import { routing } from "@/i18n/routing";
 import { getServerApiBase } from "@/lib/api/config";
 import { isMarketCountryCode, MARKET_COOKIE_NAME } from "@/lib/market/countries";
 import {
@@ -11,6 +13,19 @@ import {
 } from "@/lib/market/geo";
 
 const SESSION_COOKIE = "JSESSIONID";
+const handleI18nRouting = createMiddleware(routing);
+
+function localeFromPath(pathname: string) {
+  const firstSegment = pathname.split("/")[1];
+  return routing.locales.includes(firstSegment as (typeof routing.locales)[number])
+    ? firstSegment
+    : null;
+}
+
+function stripLocale(pathname: string) {
+  if (!localeFromPath(pathname)) return pathname;
+  return `/${pathname.split("/").slice(2).join("/")}`;
+}
 
 function forwardToApi(request: NextRequest) {
   const headers = new Headers(request.headers);
@@ -58,20 +73,20 @@ function authorizationUnavailable() {
 }
 
 async function protectRoutes(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
+  const pathname = stripLocale(request.nextUrl.pathname);
+  const { search } = request.nextUrl;
   const hasSessionCookie = request.cookies.has(SESSION_COOKIE);
+  const localePrefix = localeFromPath(request.nextUrl.pathname);
 
-  // 1. Protect customer account & checkout routes
   if (pathname.startsWith("/account") || pathname.startsWith("/checkout")) {
     if (!hasSessionCookie) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("next", `${pathname}${search}`);
+      const loginUrl = new URL(`${localePrefix ? `/${localePrefix}` : ""}/login`, request.url);
+      loginUrl.searchParams.set("next", `${request.nextUrl.pathname}${search}`);
       return NextResponse.redirect(loginUrl);
     }
     return NextResponse.next();
   }
 
-  // 2. Protect Admin routes (Owner / Admin access level only)
   if (
     pathname.startsWith("/admin") &&
     !pathname.startsWith("/admin/login") &&
@@ -85,23 +100,23 @@ async function protectRoutes(request: NextRequest) {
 
     if (process.env.NEXT_PUBLIC_USE_MOCK_API === "false") {
       try {
-        const res = await fetch(`${getServerApiBase()}/auth/me`, {
+        const response = await fetch(`${getServerApiBase()}/auth/me`, {
           headers: { cookie: request.headers.get("cookie") ?? "" },
           cache: "no-store",
         });
 
-        if (res.status === 401) {
+        if (response.status === 401) {
           const adminLoginUrl = new URL("/admin/login", request.url);
           adminLoginUrl.searchParams.set("next", `${pathname}${search}`);
           return NextResponse.redirect(adminLoginUrl);
         }
 
-        if (!res.ok) {
-          console.error(`Admin authorization check failed with status ${res.status}`);
+        if (!response.ok) {
+          console.error(`Admin authorization check failed with status ${response.status}`);
           return authorizationUnavailable();
         }
 
-        const user = (await res.json()) as { role?: string };
+        const user = (await response.json()) as { role?: string };
         if (user.role !== "ADMIN" && user.role !== "OWNER") {
           return NextResponse.redirect(new URL("/admin/unauthorized", request.url));
         }
@@ -119,7 +134,16 @@ export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === "/api" || request.nextUrl.pathname.startsWith("/api/")) {
     return forwardToApi(request);
   }
-  return rememberVisitorCountry(request, await protectRoutes(request));
+
+  const protectedResponse = await protectRoutes(request);
+  if (protectedResponse.status !== 200 || protectedResponse.headers.has("location")) {
+    return protectedResponse;
+  }
+
+  const routedResponse = stripLocale(request.nextUrl.pathname).startsWith("/admin")
+    ? protectedResponse
+    : handleI18nRouting(request);
+  return rememberVisitorCountry(request, routedResponse);
 }
 
 export const config = {

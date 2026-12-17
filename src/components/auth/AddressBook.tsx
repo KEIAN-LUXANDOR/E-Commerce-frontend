@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { CheckCircle2, Edit2, Loader2, MapPin, Plus, Trash2, X } from "lucide-react";
 
 import {
@@ -20,6 +21,7 @@ import { useMarket } from "@/components/market/MarketProvider";
 import { getAddressCountryCode, getAddressCountryName } from "@/lib/market/address-validation";
 
 export function AddressBook() {
+  const t = useTranslations("Customer.Address");
   const { countryCode: marketCountryCode } = useMarket();
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,13 +38,13 @@ export function AddressBook() {
         if (active) setAddresses((data || []).map((address) => ({ ...address, countryCode: address.countryCode || "IN" })));
       })
       .catch(() => {
-        if (active) showToast("Failed to load addresses", { tone: "error" });
+        if (active) showToast(t("failedLoad"), { tone: "error" });
       })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, []);
+  }, [t]);
 
   function openNewAddress() {
     setEditId(null);
@@ -75,16 +77,16 @@ export function AddressBook() {
       if (editId) {
         const updated = await updateAddress(editId, request);
         setAddresses((current) => current.map((address) => address.id === editId ? { ...updated, countryCode: updated.countryCode || request.countryCode } : address));
-        showToast("Address updated successfully", { tone: "success" });
+        showToast(t("addressUpdated"), { tone: "success" });
       } else {
         const created = await createAddress(request);
         setAddresses((current) => [...current, { ...created, countryCode: created.countryCode || request.countryCode }]);
-        showToast("Address added successfully", { tone: "success" });
+        showToast(t("addressAdded"), { tone: "success" });
       }
       setShowForm(false);
       setEditId(null);
     } catch (error) {
-      const message = error instanceof ApiError ? error.detail || error.message : error instanceof Error ? error.message : "Failed to save address";
+      const message = error instanceof ApiError ? error.detail || error.message : error instanceof Error ? error.message : t("saveFailed");
       throw new Error(message);
     } finally {
       setSubmitting(false);
@@ -92,13 +94,13 @@ export function AddressBook() {
   }
 
   async function handleDelete(id: string) {
-    if (!id || !window.confirm("Are you sure you want to delete this address?")) return;
+    if (!id || !window.confirm(t("deleteConfirm"))) return;
     try {
       await deleteAddress(id);
       setAddresses((current) => current.filter((address) => address.id !== id));
-      showToast("Address deleted", { tone: "success" });
+      showToast(t("addressDeleted"), { tone: "success" });
     } catch (error) {
-      showToast(error instanceof ApiError ? error.detail || "Failed to delete address" : "Failed to delete address", { tone: "error" });
+      showToast(error instanceof ApiError ? error.detail || t("deleteFailed") : t("deleteFailed"), { tone: "error" });
     }
   }
 
@@ -106,9 +108,9 @@ export function AddressBook() {
     try {
       await setDefaultAddress(id);
       setAddresses((current) => current.map((address) => ({ ...address, defaultAddress: address.id === id })));
-      showToast("Default address updated", { tone: "success" });
+      showToast(t("defaultUpdated"), { tone: "success" });
     } catch {
-      showToast("Failed to set default address", { tone: "error" });
+      showToast(t("defaultFailed"), { tone: "error" });
     }
   }
 
@@ -120,8 +122,8 @@ export function AddressBook() {
     <div className="w-full space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-serif text-xl font-medium text-ink">Saved Addresses</h2>
-          <p className="mt-1 text-sm text-slate">Manage delivery destinations across your selected markets.</p>
+          <h2 className="font-serif text-xl font-medium text-ink">{t("savedAddresses")}</h2>
+          <p className="mt-1 text-sm text-slate">{t("manageDestinations")}</p>
         </div>
         <Button
           variant="outline"
@@ -129,16 +131,16 @@ export function AddressBook() {
           onClick={() => showForm ? setShowForm(false) : openNewAddress()}
           leftIcon={showForm ? <X className="size-4" /> : <Plus className="size-4" />}
         >
-          {showForm ? "Close form" : "Add Address"}
+          {showForm ? t("closeForm") : t("addAddress")}
         </Button>
       </div>
 
       {addresses.length === 0 ? (
         <div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface px-5 py-10 text-center">
           <div className="mb-3 grid size-12 place-items-center rounded-full bg-stone text-slate"><MapPin className="size-5" /></div>
-          <h3 className="font-serif text-lg text-ink">No saved addresses yet</h3>
-          <p className="mt-1 max-w-sm text-sm leading-relaxed text-slate">Add your delivery details once and keep them ready for your next order.</p>
-          <Button variant="outline" size="sm" onClick={openNewAddress} leftIcon={<Plus className="size-4" />} className="mt-4">Add your first address</Button>
+          <h3 className="font-serif text-lg text-ink">{t("noAddresses")}</h3>
+          <p className="mt-1 max-w-sm text-sm leading-relaxed text-slate">{t("addAddressDescription")}</p>
+          <Button variant="outline" size="sm" onClick={openNewAddress} leftIcon={<Plus className="size-4" />} className="mt-4">{t("addFirstAddress")}</Button>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -154,21 +156,21 @@ export function AddressBook() {
                       <p className="mt-0.5 text-xs text-slate">{country}</p>
                     </div>
                   </div>
-                  {address.defaultAddress && <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand-accent/20 bg-brand-accent-muted/50 px-2.5 py-1 text-[10px] font-semibold text-ink"><CheckCircle2 className="size-3" /> Default</span>}
+                  {address.defaultAddress && <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand-accent/20 bg-brand-accent-muted/50 px-2.5 py-1 text-[10px] font-semibold text-ink"><CheckCircle2 className="size-3" /> {t("default")}</span>}
                 </div>
 
                 <div className="min-w-0 flex-1 pl-0.5">
                   <p className="text-sm leading-6 text-slate">{address.line1}{address.line2 ? `, ${address.line2}` : ""}</p>
-                  {address.landmark && <p className="mt-1 text-xs text-slate">Near {address.landmark}</p>}
+                  {address.landmark && <p className="mt-1 text-xs text-slate">{t("nearPrefix")} {address.landmark}</p>}
                   <p className="mt-1 text-sm font-medium text-ink">{address.city}, {address.state} {address.pincode}</p>
                   <p className="mt-1 text-xs text-slate">{country}</p>
                   <p className="mt-3 text-xs font-medium text-slate">{address.phone}</p>
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-4">
-                  <button type="button" onClick={() => openEditAddress(address)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate transition-colors hover:text-ink"><Edit2 className="size-3.5" /> Edit</button>
-                  <button type="button" onClick={() => void handleDelete(address.id)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-out transition-colors hover:opacity-75"><Trash2 className="size-3.5" /> Delete</button>
-                  {!address.defaultAddress && <button type="button" onClick={() => void handleSetDefault(address.id)} className="ml-auto text-xs font-semibold text-ink transition-colors hover:text-brand-accent">Make default</button>}
+                  <button type="button" onClick={() => openEditAddress(address)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate transition-colors hover:text-ink"><Edit2 className="size-3.5" /> {t("editAddress")}</button>
+                  <button type="button" onClick={() => void handleDelete(address.id)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-out transition-colors hover:opacity-75"><Trash2 className="size-3.5" /> {t("deleteAddress")}</button>
+                  {!address.defaultAddress && <button type="button" onClick={() => void handleSetDefault(address.id)} className="ml-auto text-xs font-semibold text-ink transition-colors hover:text-brand-accent">{t("makeDefault")}</button>}
                 </div>
               </article>
             );
@@ -183,7 +185,7 @@ export function AddressBook() {
           defaultCountryCode={marketCountryCode}
           onSubmit={handleSave}
           onCancel={() => { if (!submitting) { setShowForm(false); setEditId(null); } }}
-          submitLabel={editId ? "Update address" : "Save address"}
+          submitLabel={editId ? t("updateAddress") : t("saveAddress")}
         />
       </SlideDownPanel>
     </div>

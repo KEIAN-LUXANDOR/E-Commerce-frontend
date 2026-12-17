@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { BadgeCheck, ExternalLink, Gem, Ruler, Sparkles } from "lucide-react";
-import { clarityMeaning, colorGroup, cutLabel, finishLabel, fluorescenceLabel, LABS, originLabel, shapeLabel } from "@/lib/catalog/labels";
+import { colorGroup, cutLabel, finishLabel, fluorescenceLabel, LABS, shapeLabel } from "@/lib/catalog/labels";
 import { mainVariant, measurementsLine } from "@/lib/catalog/product";
 import type { Product } from "@/lib/types/product";
 import { cn } from "@/lib/utils";
@@ -14,46 +15,47 @@ type Row = { label: string; value: ReactNode };
  * Optional report fields (measurements, table, depth, girdle…) appear once the backend sends them.
  */
 export function SpecTable({ product }: { product: Product }) {
+  const t = useTranslations("Customer.Components");
   const d = product.diamond;
   const v = mainVariant(product);
-  if (!d) return <p className="text-slate">Full grading details are available on request.</p>;
+  if (!d) return <p className="text-slate">{t("fullGradingDetailsAvailable")}</p>;
  
   const lab = LABS.find((l) => l.value === d.lab);
   const labName = lab?.full ?? d.lab;
  
-  let cutHint = "How well it returns light";
-  if (!d.cut) cutHint = "Fancy shapes aren’t cut-graded";
+  let cutHint = t("cutReturnsLight");
+  if (!d.cut) cutHint = t("fancyShapesNotCutGraded");
  
   const glance: { label: string; value: string; unit?: string; hint: string }[] = [
-    { label: "Carat", value: d.carat.toFixed(2), unit: "ct", hint: "Weight of the stone" },
-    { label: "Colour", value: d.color, hint: colorGroup(d.color) },
-    { label: "Clarity", value: d.clarity, hint: clarityMeaning(d.clarity) },
-    { label: "Cut", value: cutLabel(d.cut), hint: cutHint },
+    { label: t("carat"), value: d.carat.toFixed(2), unit: "ct", hint: t("weightOfStone") },
+    { label: t("colour"), value: d.color, hint: colorGroupLabel(colorGroup(d.color), t) },
+    { label: t("clarity"), value: d.clarity, hint: clarityMeaningLabel(d.clarity, t) },
+    { label: t("cut"), value: gradeLabel(cutLabel(d.cut), t), hint: cutHint },
   ];
  
   const finish: Row[] = [
-    { label: "Shape", value: shapeLabel(d.shape) },
-    { label: "Polish", value: finishLabel(d.polish) },
-    { label: "Symmetry", value: finishLabel(d.symmetry) },
-    { label: "Fluorescence", value: fluorescenceLabel(d.fluorescence) },
+    { label: t("shape"), value: shapeLabel(d.shape) },
+    { label: t("polish"), value: gradeLabel(finishLabel(d.polish), t) },
+    { label: t("symmetry"), value: gradeLabel(finishLabel(d.symmetry), t) },
+    { label: t("fluorescence"), value: gradeLabel(fluorescenceLabel(d.fluorescence), t) },
   ];
  
   const proportions: Row[] = [];
   const measurements = measurementsLine(product);
-  if (measurements) proportions.push({ label: "Measurements", value: measurements });
-  if (d.lwRatio) proportions.push({ label: "Length to width", value: d.lwRatio.toFixed(2) });
-  if (d.tablePct) proportions.push({ label: "Table", value: `${d.tablePct}%` });
-  if (d.depthPct) proportions.push({ label: "Depth", value: `${d.depthPct}%` });
-  if (d.girdle) proportions.push({ label: "Girdle", value: d.girdle });
-  if (d.culet) proportions.push({ label: "Culet", value: d.culet });
+  if (measurements) proportions.push({ label: t("measurements"), value: measurements });
+  if (d.lwRatio) proportions.push({ label: t("lengthToWidth"), value: d.lwRatio.toFixed(2) });
+  if (d.tablePct) proportions.push({ label: t("table"), value: `${d.tablePct}%` });
+  if (d.depthPct) proportions.push({ label: t("depth"), value: `${d.depthPct}%` });
+  if (d.girdle) proportions.push({ label: t("girdle"), value: d.girdle });
+  if (d.culet) proportions.push({ label: t("culet"), value: d.culet });
  
   const certificate: Row[] = [
-    { label: "Type", value: `${originLabel(d.origin)} diamond` },
-    { label: "Graded by", value: labName },
+    { label: t("type"), value: `${originDisplay(d.origin, t)} ${t("diamond").toLowerCase()}` },
+    { label: t("gradedBy"), value: labName },
   ];
-  if (d.certificateNumber) certificate.push({ label: "Report number", value: <span className="font-mono tracking-wide">{d.certificateNumber}</span> });
-  if (d.laserInscription) certificate.push({ label: "Laser inscription", value: "Report number on the girdle" });
-  if (v) certificate.push({ label: "Stock number", value: <span className="font-mono tracking-wide">{v.sku}</span> });
+  if (d.certificateNumber) certificate.push({ label: t("reportNumber"), value: <span className="font-mono tracking-wide">{d.certificateNumber}</span> });
+  if (d.laserInscription) certificate.push({ label: t("laserInscription"), value: t("reportNumberOnGirdle") });
+  if (v) certificate.push({ label: t("stockNumber"), value: <span className="font-mono tracking-wide">{v.sku}</span> });
  
   return (
     <div className="space-y-5">
@@ -74,12 +76,12 @@ export function SpecTable({ product }: { product: Product }) {
       {/* 2. Grouped details: finish + proportions stacked on the left, certificate on the right (no stretching, no gaps) */}
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <div className="grid gap-4">
-          <SpecGroup icon={<Sparkles className="size-4" aria-hidden />} title="Finish" note="How carefully it was cut and polished.">
+          <SpecGroup icon={<Sparkles className="size-4" aria-hidden />} title={t("finish")} note={t("finishNote")}>
             {finish}
           </SpecGroup>
  
           {proportions.length > 0 && (
-            <SpecGroup icon={<Ruler className="size-4" aria-hidden />} title="Proportions" note="Size and shape, as measured by the lab.">
+            <SpecGroup icon={<Ruler className="size-4" aria-hidden />} title={t("proportions")} note={t("proportionsNote")}>
               {proportions}
             </SpecGroup>
           )}
@@ -87,8 +89,8 @@ export function SpecTable({ product }: { product: Product }) {
  
         <SpecGroup
           icon={<BadgeCheck className="size-4" aria-hidden />}
-          title="Certificate"
-          note={`Independently graded by ${lab?.label ?? d.lab}.`}
+          title={t("certificate")}
+          note={t("independentlyGradedBy", { lab: lab?.label ?? d.lab })}
           footer={
             d.verifyUrl ? (
               <a
@@ -97,7 +99,7 @@ export function SpecTable({ product }: { product: Product }) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-ink underline decoration-line-dark underline-offset-4 transition-colors hover:decoration-ink"
               >
-                Verify this report on {lab?.label ?? d.lab}
+                {t("verifyThisReport", { lab: lab?.label ?? d.lab })}
                 <ExternalLink className="size-3.5" aria-hidden />
               </a>
             ) : null
@@ -109,12 +111,43 @@ export function SpecTable({ product }: { product: Product }) {
  
       <p className="flex items-start gap-2 text-xs leading-relaxed text-slate">
         <Gem className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        Every detail above is copied from the diamond’s {lab?.label ?? d.lab} grading report, and we check the stone against it before it ships.
+        {t("copiedFromReport", { lab: lab?.label ?? d.lab })}
       </p>
     </div>
   );
 }
  
+
+function colorGroupLabel(value: string, t: ReturnType<typeof useTranslations>): string {
+  if (value === "Colourless") return t("colourGroupColourless");
+  if (value === "Near colourless") return t("colourGroupNearColourless");
+  return t("colourGroupFaintColour");
+}
+
+function clarityMeaningLabel(value: string, t: ReturnType<typeof useTranslations>): string {
+  if (value === "Flawless") return t("clarityMeaningFlawless");
+  if (value === "Internally flawless") return t("clarityMeaningInternallyFlawless");
+  if (value === "Very, very slightly included") return t("clarityMeaningVvs");
+  if (value === "Very slightly included") return t("clarityMeaningVs");
+  if (value === "Slightly included") return t("clarityMeaningSi");
+  if (value === "Included") return t("clarityMeaningIncluded");
+  return value;
+}
+
+type GradeTranslationKey = "ideal" | "excellent" | "veryGood" | "good" | "fair" | "none" | "faint" | "medium" | "strong" | "veryStrong" | "notGraded";
+
+function gradeLabel(value: string, t: ReturnType<typeof useTranslations>): string {
+  const map: Record<string, GradeTranslationKey> = {
+    Ideal: "ideal", Excellent: "excellent", "Very good": "veryGood", Good: "good", Fair: "fair",
+    None: "none", Faint: "faint", Medium: "medium", Strong: "strong", "Very strong": "veryStrong", "Not graded": "notGraded",
+  };
+  return map[value] ? t(map[value]) : value;
+}
+
+function originDisplay(value: string, t: ReturnType<typeof useTranslations>): string {
+  return value === "LAB_GROWN" ? t("labGrown") : t("natural");
+}
+
 function SpecGroup({
   icon,
   title,

@@ -2,7 +2,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,6 +17,7 @@ import { ApiError } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 
 export function ForgotPasswordForm() {
+  const t = useTranslations("Customer.Auth");
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -34,13 +36,13 @@ export function ForgotPasswordForm() {
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setError(
-          err.detail || "Failed to send password reset instructions.",
+          err.detail || t("unexpectedError"),
         );
       } else {
         setError(
           err instanceof Error
             ? err.message
-            : "An unexpected error occurred.",
+            : t("unexpectedError"),
         );
       }
     } finally {
@@ -57,27 +59,22 @@ export function ForgotPasswordForm() {
           </div>
 
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate">
-            Password recovery
+            {t("passwordRecovery")}
           </p>
 
           <h2 className="font-serif text-2xl font-medium text-ink">
-            Check your email
+            {t("checkEmail")}
           </h2>
 
           <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate">
-            If an account exists for{" "}
-            <strong className="break-all font-semibold text-ink">
-              {email.trim()}
-            </strong>
-            , you will receive password reset instructions shortly.
+            {t("recoverySentMessage", { email: email.trim() })}
           </p>
 
           <div className="mt-7 rounded-lg border border-line bg-stone/40 p-4 text-left">
             <div className="flex items-start gap-3">
               <Mail className="mt-0.5 size-4 shrink-0 text-slate" />
               <p className="text-xs leading-5 text-slate">
-                Please check your inbox and spam folder. The reset link may
-                take a few moments to arrive.
+                {t("checkInbox")}
               </p>
             </div>
           </div>
@@ -86,7 +83,7 @@ export function ForgotPasswordForm() {
             <Link href="/login">
               <Button variant="secondary" size="md" className="w-full">
                 <ArrowLeft className="mr-2 size-4" />
-                Return to Sign In
+                {t("returnToSignIn")}
               </Button>
             </Link>
           </div>
@@ -95,7 +92,7 @@ export function ForgotPasswordForm() {
         <div className="flex items-center justify-center gap-2 border-t border-line bg-stone/40 px-4 py-3">
           <ShieldCheck className="size-3.5 text-slate" />
           <span className="text-[11px] text-slate">
-            Your account security matters to us
+            {t("clientSecurityMatters")}
           </span>
         </div>
       </div>
@@ -114,16 +111,15 @@ export function ForgotPasswordForm() {
           </div>
 
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate">
-            Account recovery
+            {t("accountRecovery")}
           </p>
 
           <h2 className="font-serif text-2xl font-medium tracking-tight text-ink">
-            Forgot your password?
+            {t("forgotYourPassword")}
           </h2>
 
           <p className="mt-2 text-sm leading-6 text-slate">
-            No worries. Enter the email address associated with your account
-            and we&apos;ll send you instructions to reset your password.
+            {t("forgotDescription")}
           </p>
         </div>
 
@@ -141,7 +137,7 @@ export function ForgotPasswordForm() {
             htmlFor="forgot-password-email"
             className="mb-2 block text-xs font-semibold text-ink"
           >
-            Email Address
+            {t("emailAddress")}
           </label>
 
           <input
@@ -153,7 +149,7 @@ export function ForgotPasswordForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="h-12 w-full rounded-lg border border-line bg-surface px-4 text-sm text-ink placeholder:text-muted transition-colors focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
-            placeholder="Enter your registered email"
+            placeholder={t("registeredEmail")}
             required
             disabled={loading}
           />
@@ -169,17 +165,17 @@ export function ForgotPasswordForm() {
             !loading ? <ArrowRight className="size-4" /> : undefined
           }
         >
-          Send Reset Instructions
+          {t("resetInstructions")}
         </Button>
 
         <div className="mt-6 border-t border-line pt-5 text-center">
           <p className="text-sm text-slate">
-            Remembered your password?{" "}
+            {t("rememberedPassword")}{" "}
             <Link
               href="/login"
               className="font-semibold text-ink underline-offset-4 transition-colors hover:text-slate hover:underline"
             >
-              Sign in
+              {t("signIn")}
             </Link>
           </p>
         </div>
@@ -187,7 +183,7 @@ export function ForgotPasswordForm() {
 
       <p className="mt-5 flex items-center justify-center gap-2 text-xs text-slate">
         <ShieldCheck className="size-3.5" />
-        Secure password recovery
+        {t("accountSecurity")}
       </p>
     </div>
   );
