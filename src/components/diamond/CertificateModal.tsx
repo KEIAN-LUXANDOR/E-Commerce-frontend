@@ -1,6 +1,7 @@
 "use client";
 
 import type { Product } from "@/lib/types/product";
+import { useTranslations } from "next-intl";
 
 interface CertificateModalProps {
   product: Product;
@@ -8,6 +9,7 @@ interface CertificateModalProps {
 }
 
 export function CertificateModal({ product, onClose }: CertificateModalProps) {
+  const t = useTranslations("Customer.Components");
   const diamond = product.diamond;
   if (!diamond) return null;
 
@@ -26,13 +28,13 @@ export function CertificateModal({ product, onClose }: CertificateModalProps) {
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="eyebrow">{diamond.lab} grading report</p>
+            <p className="eyebrow">{diamond.lab} {t("certificateReport")}</p>
             <h2 id="certificate-title" className="mt-1 text-xl font-medium text-ink">
-              {diamond.certificateNumber || "Certificate details"}
+              {diamond.certificateNumber || t("certificateDetails")}
             </h2>
           </div>
-          <button type="button" onClick={onClose} className="btn btn-secondary" aria-label="Close certificate">
-            Close
+          <button type="button" onClick={onClose} className="btn btn-secondary" aria-label={t("closeCertificate")}>
+            {t("close")}
           </button>
         </div>
 
@@ -44,18 +46,18 @@ export function CertificateModal({ product, onClose }: CertificateModalProps) {
           />
         ) : (
           <dl className="mt-6 grid grid-cols-2 gap-x-6 border-t border-line sm:grid-cols-3">
-            <Grade label="Shape" value={diamond.shape} />
-            <Grade label="Carat" value={`${diamond.carat.toFixed(2)} ct`} />
-            <Grade label="Colour" value={diamond.color} />
-            <Grade label="Clarity" value={diamond.clarity} />
-            <Grade label="Cut" value={diamond.cut ?? "Not graded"} />
-            <Grade label="Polish" value={diamond.polish} />
-            <Grade label="Symmetry" value={diamond.symmetry} />
-            <Grade label="Fluorescence" value={diamond.fluorescence} />
+            <Grade label={t("shape")} value={diamond.shape} />
+            <Grade label={t("carat")} value={`${diamond.carat.toFixed(2)} ct`} />
+            <Grade label={t("colour")} value={diamond.color} />
+            <Grade label={t("clarity")} value={diamond.clarity} />
+            <Grade label={t("cut")} value={diamond.cut ?? t("notGraded")} />
+            <Grade label={t("polish")} value={diamond.polish} />
+            <Grade label={t("symmetry")} value={diamond.symmetry} />
+            <Grade label={t("fluorescence")} value={diamond.fluorescence} />
             {diamond.verifyUrl && (
               <div className="col-span-2 py-4 sm:col-span-3">
                 <a href={diamond.verifyUrl} target="_blank" rel="noreferrer" className="text-sm text-accent underline">
-                  Verify this report with {diamond.lab}
+                  {t("verifyReportWith")} {diamond.lab}
                 </a>
               </div>
             )}

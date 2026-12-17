@@ -26,8 +26,8 @@
  *   - Horizontal navigation on mobile
  *   - Vertical navigation on desktop
  */
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "@/i18n/navigation";
+import { usePathname } from "@/i18n/navigation";
 import {
   FileText,
   MapPin,
@@ -37,6 +37,7 @@ import {
 import type { ComponentType } from "react";
 
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 export interface NavItem {
   href: string;
@@ -63,11 +64,12 @@ export function AccountNav({
   className?: string;
 }) {
   const pathname = usePathname() ?? "";
+  const t = useTranslations("Customer.Account");
 
   return (
     <nav
       className={cn("w-full min-w-0", className)}
-      aria-label="Account navigation"
+      aria-label={t("yourAccount")}
     >
       <ul
         className={cn(
@@ -111,7 +113,7 @@ export function AccountNav({
                 />
 
                 <span className="min-w-0 flex-1 leading-none">
-                  {item.label}
+                  {t(item.href === "/account" ? "profile" : item.href === "/account/orders" ? "orders" : item.href === "/account/addresses" ? "addresses" : "certificates")}
                 </span>
 
                 {active && (

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toShopSearch } from "@/lib/catalog/query";
 import type { ProductQuery } from "@/lib/types/product";
@@ -18,6 +19,7 @@ export function Pagination({
   totalPages: number;
   includeOrigin?: boolean;
 }) {
+  const t = useTranslations("Customer.Catalog");
   const current = query.page ?? 0;
   if (totalPages <= 1) return null;
 
@@ -30,9 +32,9 @@ export function Pagination({
   }
 
   return (
-    <nav aria-label="Pages" className="mt-10 flex items-center justify-center gap-1">
+    <nav aria-label={t("pages")} className="mt-10 flex items-center justify-center gap-1">
       {current > 0 && (
-        <Link href={href(current - 1)} className="grid size-11 place-items-center border border-line hover:border-ink" aria-label="Previous page">
+        <Link href={href(current - 1)} className="grid size-11 place-items-center border border-line hover:border-ink" aria-label={t("previousPage")}>
           <ChevronLeft className="size-4" aria-hidden />
         </Link>
       )}
@@ -57,7 +59,7 @@ export function Pagination({
         );
       })}
       {current < totalPages - 1 && (
-        <Link href={href(current + 1)} className="grid size-11 place-items-center border border-line hover:border-ink" aria-label="Next page">
+        <Link href={href(current + 1)} className="grid size-11 place-items-center border border-line hover:border-ink" aria-label={t("nextPage")}>
           <ChevronRight className="size-4" aria-hidden />
         </Link>
       )}

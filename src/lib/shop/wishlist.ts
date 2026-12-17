@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { createLocalStore } from "@/lib/local-store";
-import { sessionStore } from "@/lib/session";
+import { hasShopSession, sessionStore } from "@/lib/session";
 import { ApiError, apiFetch } from "@/lib/api/client";
 
 import { showToast } from "@/lib/stores";
@@ -36,7 +36,7 @@ export async function removeWishlistProduct(productId: string) {
 
 export async function toggleWishlist(productId: string, action?: "add" | "remove") {
   const session = sessionStore.get();
-  const isAuthenticated = session.status === "authenticated";
+  const isAuthenticated = hasShopSession(session);
   
   const currentList = isAuthenticated ? serverWishlistIds : localWishlistStore.read();
   const isSaved = currentList.includes(productId);
@@ -74,7 +74,7 @@ const EMPTY_WISHLIST_IDS: string[] = [];
 export const wishlistStore = {
   getIds: () => {
     const session = sessionStore.get();
-    return session.status === "authenticated" ? serverWishlistIds : localWishlistStore.read();
+    return hasShopSession(session) ? serverWishlistIds : localWishlistStore.read();
   },
   useIds: () => {
     const session = sessionStore.useSession();
@@ -86,7 +86,7 @@ export const wishlistStore = {
         return () => wishlistListeners.delete(listener);
       },
       () => {
-        if (session.status === "authenticated") {
+        if (hasShopSession(session)) {
           return serverWishlistIds;
         }
         return localIds;
@@ -97,7 +97,7 @@ export const wishlistStore = {
   toggle: toggleWishlist,
   has: (id: string) => {
     const session = sessionStore.get();
-    const list = session.status === "authenticated" ? serverWishlistIds : localWishlistStore.read();
+    const list = hasShopSession(session) ? serverWishlistIds : localWishlistStore.read();
     return list.includes(id);
   }
 };

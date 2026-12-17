@@ -1,17 +1,19 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { User } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { sessionStore } from "@/lib/session";
 
 export function AccountLink({ mobile = false }: { mobile?: boolean }) {
+  const t = useTranslations("Navigation");
   const session = sessionStore.useSession();
   const isAuthenticated = session.status === "authenticated";
-  const label = isAuthenticated ? "My account" : "Sign in";
+  const label = isAuthenticated ? t("myAccount") : t("signIn");
 
   return (
     <Link
-      href={isAuthenticated ? "/account" : "/login"}
+      href={session.user?.role === "SELLER" ? "/seller" : isAuthenticated ? "/account" : "/login"}
       className={mobile
         ? "flex items-center gap-2 text-sm font-medium uppercase tracking-widest text-ink"
         : "flex items-center gap-2 text-sm text-ink transition-colors hover:text-loupe"}

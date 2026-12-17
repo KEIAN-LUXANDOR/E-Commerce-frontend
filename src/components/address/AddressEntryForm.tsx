@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Loader2, MapPin } from "lucide-react";
 import { MARKET_GROUPS, getMarketCountry } from "@/lib/market/countries";
 import {
@@ -33,8 +34,11 @@ export function AddressEntryForm({
   defaultCountryCode = "IN",
   onSubmit,
   onCancel,
-  submitLabel = "Save address",
+  submitLabel,
 }: AddressEntryFormProps) {
+  const t = useTranslations("Customer.Address");
+  const common = useTranslations("Customer.Common");
+  const locale = useLocale();
   const initialCountryCode = (initialAddress?.countryCode || defaultCountryCode).toUpperCase();
   const [form, setForm] = useState<DeliveryAddressRequest>({
     fullName: initialAddress?.fullName ?? "",
@@ -58,11 +62,14 @@ export function AddressEntryForm({
   const country = getMarketCountry(countryCode);
   const countryOptions = useMemo(() => {
     const query = countryFilter.trim().toLowerCase();
+    const regionNames = new Intl.DisplayNames([locale], { type: "region" });
     return MARKET_GROUPS.map((group) => ({
       label: group.label,
-      countries: group.countries.filter((item) => !query || item.name.toLowerCase().includes(query) || item.code.toLowerCase() === query),
+      countries: group.countries
+        .filter((item) => !query || item.name.toLowerCase().includes(query) || item.code.toLowerCase() === query)
+        .map((item) => ({ ...item, displayName: regionNames.of(item.code) || item.name })),
     })).filter((group) => group.countries.length > 0);
-  }, [countryFilter]);
+  }, [countryFilter, locale]);
 
   function update<K extends keyof DeliveryAddressRequest>(field: K, value: DeliveryAddressRequest[K]) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -71,14 +78,14 @@ export function AddressEntryForm({
 
   function validate(): boolean {
     const next: AddressFieldErrors = {};
-    if (!form.fullName.trim()) next.fullName = "Enter the recipient's full name.";
+    if (!form.fullName.trim()) next.fullName = t("enterRecipientName");
     const phoneError = validatePhoneForCountry(form.phone, countryCode);
-    if (phoneError) next.phone = phoneError;
-    if (!form.line1.trim()) next.line1 = "Enter the street address.";
-    if (!form.city.trim()) next.city = "Enter the city or locality.";
-    if (!form.state.trim()) next.state = "Enter the state, province or region.";
+    if (phoneError) next.phone = t("invalidPhone");
+    if (!form.line1.trim()) next.line1 = t("enterStreetAddress");
+    if (!form.city.trim()) next.city = t("enterCity");
+    if (!form.state.trim()) next.state = t("enterState");
     const postalError = validatePostalCode(form.pincode, countryCode);
-    if (postalError) next.pincode = postalError;
+    if (postalError) next.pincode = t("invalidPostalCode");
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -102,7 +109,7 @@ export function AddressEntryForm({
         countryCode,
       });
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "We couldn't save this address. Please try again.");
+      setSubmitError(error instanceof Error ? error.message : t("saveAddressError"));
     } finally {
       setSubmitting(false);
     }
@@ -116,8 +123,8 @@ export function AddressEntryForm({
             <MapPin className="size-4" />
           </span>
           <div>
-            <p className="font-serif text-lg text-ink">Delivery details</p>
-            <p className="text-xs text-slate">Enter the address exactly as it should appear on the shipment.</p>
+            <p className="font-serif text-lg text-ink">{t("deliveryDetails")}</p>
+            <p className="text-xs text-slate">{t("shipmentInstruction")}</p>
           </div>
         </div>
         <span className="hidden rounded-full border border-line bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate sm:inline-flex">
@@ -130,24 +137,24 @@ export function AddressEntryForm({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="address-full-name" className={LABEL_CLASS}>Full name *</label>
-            <input id="address-full-name" autoComplete="name" value={form.fullName} onChange={(event) => update("fullName", event.target.value)} className={cn(INPUT_CLASS, errors.fullName && "border-out")} placeholder="Recipient's full name" />
+            <label htmlFor="address-full-name" className={LABEL_CLASS}>{t("fullNameRequired")}</label>
+            <input id="address-full-name" autoComplete="name" value={form.fullName} onChange={(event) => update("fullName", event.target.value)} className={cn(INPUT_CLASS, errors.fullName && "border-out")} placeholder={t("recipientName")} />
             {errors.fullName && <p role="alert" className="mt-1 text-xs text-out">{errors.fullName}</p>}
           </div>
           <div>
-            <label htmlFor="address-phone" className={LABEL_CLASS}>Telephone *</label>
+            <label htmlFor="address-phone" className={LABEL_CLASS}>{t("telephoneRequired")}</label>
             <input id="address-phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={(event) => update("phone", event.target.value)} className={cn(INPUT_CLASS, errors.phone && "border-out")} placeholder={`+${getCallingCode(countryCode)} …`} />
-            <p className="mt-1 text-[11px] text-slate">Enter a local number or a full international number. The selected country&apos;s calling code is added when needed.</p>
+            <p className="mt-1 text-[11px] text-slate">{t("phoneInstruction")}</p>
             {errors.phone && <p role="alert" className="mt-1 text-xs text-out">{errors.phone}</p>}
           </div>
         </div>
 
         <div>
-          <label htmlFor="address-country" className={LABEL_CLASS}>Delivery country *</label>
-          <input id="address-country-search" value={countryFilter} onChange={(event) => setCountryFilter(event.target.value)} className={cn(INPUT_CLASS, "mb-2")} placeholder="Search country…" aria-label="Search delivery countries" />
+          <label htmlFor="address-country" className={LABEL_CLASS}>{t("deliveryCountryRequired")}</label>
+          <input id="address-country-search" value={countryFilter} onChange={(event) => setCountryFilter(event.target.value)} className={cn(INPUT_CLASS, "mb-2")} placeholder={t("searchDeliveryCountries")} aria-label={t("searchDeliveryCountries")} />
           <select
             id="address-country"
-            aria-label="Delivery country"
+            aria-label={t("deliveryCountryRequired")}
             value={countryCode}
             onChange={(event) => {
               update("countryCode", event.target.value);
@@ -159,7 +166,7 @@ export function AddressEntryForm({
           >
             {countryOptions.map((group) => (
               <optgroup key={group.label} label={group.label}>
-                {group.countries.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+                {group.countries.map((item) => <option key={item.code} value={item.code}>{item.displayName}</option>)}
               </optgroup>
             ))}
             {!countryOptions.some((group) => group.countries.some((item) => item.code === countryCode)) && (
@@ -169,21 +176,21 @@ export function AddressEntryForm({
         </div>
 
         <div className="border-t border-line pt-5">
-          <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-accent">Street address</p>
+          <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-accent">{t("streetAddress")}</p>
           <div className="space-y-4">
             <div>
-              <label htmlFor="address-line1" className={LABEL_CLASS}>Address line 1 *</label>
-              <input id="address-line1" autoComplete="address-line1" value={form.line1} onChange={(event) => update("line1", event.target.value)} className={cn(INPUT_CLASS, errors.line1 && "border-out")} placeholder="Street, building and house number" />
+              <label htmlFor="address-line1" className={LABEL_CLASS}>{t("addressLine1Required")}</label>
+              <input id="address-line1" autoComplete="address-line1" value={form.line1} onChange={(event) => update("line1", event.target.value)} className={cn(INPUT_CLASS, errors.line1 && "border-out")} placeholder={t("streetBuildingPlaceholder")} />
               {errors.line1 && <p role="alert" className="mt-1 text-xs text-out">{errors.line1}</p>}
             </div>
             <div>
-              <label htmlFor="address-line2" className={LABEL_CLASS}>Address line 2 <span className="font-normal text-slate">(optional)</span></label>
-              <input id="address-line2" autoComplete="address-line2" value={form.line2 ?? ""} onChange={(event) => update("line2", event.target.value)} className={INPUT_CLASS} placeholder="Apartment, suite, unit, floor" />
+              <label htmlFor="address-line2" className={LABEL_CLASS}>{t("addressLine2Optional")}</label>
+              <input id="address-line2" autoComplete="address-line2" value={form.line2 ?? ""} onChange={(event) => update("line2", event.target.value)} className={INPUT_CLASS} placeholder={t("apartmentPlaceholder")} />
             </div>
             {countryCode === "IN" && (
               <div>
-                <label htmlFor="address-landmark" className={LABEL_CLASS}>Landmark <span className="font-normal text-slate">(optional)</span></label>
-                <input id="address-landmark" value={form.landmark ?? ""} onChange={(event) => update("landmark", event.target.value)} className={INPUT_CLASS} placeholder="Nearby landmark" />
+                <label htmlFor="address-landmark" className={LABEL_CLASS}>{t("landmarkOptional")}</label>
+                <input id="address-landmark" value={form.landmark ?? ""} onChange={(event) => update("landmark", event.target.value)} className={INPUT_CLASS} placeholder={t("nearbyLandmarkPlaceholder")} />
               </div>
             )}
           </div>
@@ -191,13 +198,13 @@ export function AddressEntryForm({
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2 lg:col-span-1">
-            <label htmlFor="address-city" className={LABEL_CLASS}>City / locality *</label>
-            <input id="address-city" autoComplete="address-level2" value={form.city} onChange={(event) => update("city", event.target.value)} className={cn(INPUT_CLASS, errors.city && "border-out")} placeholder="City" />
+            <label htmlFor="address-city" className={LABEL_CLASS}>{t("cityRequired")}</label>
+            <input id="address-city" autoComplete="address-level2" value={form.city} onChange={(event) => update("city", event.target.value)} className={cn(INPUT_CLASS, errors.city && "border-out")} placeholder={t("cityPlaceholder")} />
             {errors.city && <p role="alert" className="mt-1 text-xs text-out">{errors.city}</p>}
           </div>
           <div className="sm:col-span-2 lg:col-span-1">
-            <label htmlFor="address-region" className={LABEL_CLASS}>State / province *</label>
-            <input id="address-region" autoComplete="address-level1" value={form.state} onChange={(event) => update("state", event.target.value)} className={cn(INPUT_CLASS, errors.state && "border-out")} placeholder="State or region" />
+            <label htmlFor="address-region" className={LABEL_CLASS}>{t("stateRequired")}</label>
+            <input id="address-region" autoComplete="address-level1" value={form.state} onChange={(event) => update("state", event.target.value)} className={cn(INPUT_CLASS, errors.state && "border-out")} placeholder={t("statePlaceholder")} />
             {errors.state && <p role="alert" className="mt-1 text-xs text-out">{errors.state}</p>}
           </div>
           <div className="sm:col-span-2 lg:col-span-2">
@@ -210,13 +217,13 @@ export function AddressEntryForm({
         <div className="flex items-center justify-between gap-3 border-t border-line pt-5">
           <label className="flex items-center gap-2 text-sm text-slate">
             <input type="checkbox" checked={Boolean(form.makeDefault)} onChange={(event) => update("makeDefault", event.target.checked)} className="size-4 rounded border-line accent-[var(--brand-accent)]" />
-            Make this my default address
+            {t("makeDefaultAddress")}
           </label>
           <div className="flex gap-2">
-            <button type="button" onClick={onCancel} disabled={submitting} className="h-11 rounded-full border border-line px-5 text-xs font-semibold text-ink transition-colors hover:border-ink disabled:opacity-50">Cancel</button>
+            <button type="button" onClick={onCancel} disabled={submitting} className="h-11 rounded-full border border-line px-5 text-xs font-semibold text-ink transition-colors hover:border-ink disabled:opacity-50">{common("cancel")}</button>
             <button type="submit" disabled={submitting} className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-brand-anchor disabled:opacity-60">
               {submitting && <Loader2 className="size-4 animate-spin" />}
-              {submitting ? "Saving…" : submitLabel}
+              {submitting ? t("savingDots") : submitLabel || t("saveAddress")}
             </button>
           </div>
         </div>

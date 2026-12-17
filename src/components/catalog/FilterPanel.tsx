@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import {
   Image as ImageIcon,
   RotateCcw,
@@ -147,6 +148,7 @@ function NumberRangeFilter({
   storageFactor = 1,
   onApply,
 }: NumberRangeFilterProps) {
+  const t = useTranslations("Customer.Catalog");
   const [minimum, setMinimum] = useState(
     minValue === undefined
       ? ""
@@ -237,12 +239,12 @@ function NumberRangeFilter({
       (min !== undefined && (!Number.isFinite(min) || min < 0)) ||
       (max !== undefined && (!Number.isFinite(max) || max < 0))
     ) {
-      setError("Enter valid, non-negative values.");
+      setError(t("validNonNegative"));
       return;
     }
 
     if (min !== undefined && max !== undefined && max < min) {
-      setError("Maximum must be greater than or equal to minimum.");
+      setError(t("maxGreaterMin"));
       return;
     }
 
@@ -261,7 +263,7 @@ function NumberRangeFilter({
   return (
     <div className="min-w-0">
       <p className="mb-1 text-[11px] text-slate">
-        Adjust the range or enter exact values.
+        {t("adjustRange")}
       </p>
 
       <div className="relative mx-1 mb-4 mt-3 h-7">
@@ -287,7 +289,7 @@ function NumberRangeFilter({
           }
           onFocus={() => setActiveThumb("min")}
           onPointerDown={() => setActiveThumb("min")}
-          aria-label={`Minimum ${label}`}
+          aria-label={`${t("min")} ${label}`}
           aria-valuetext={`${lowerValue} ${unit}`}
           style={{ zIndex: activeThumb === "min" ? 6 : 4 }}
         />
@@ -304,7 +306,7 @@ function NumberRangeFilter({
           }
           onFocus={() => setActiveThumb("max")}
           onPointerDown={() => setActiveThumb("max")}
-          aria-label={`Maximum ${label}`}
+          aria-label={`${t("max")} ${label}`}
           aria-valuetext={`${upperValue} ${unit}`}
           style={{ zIndex: activeThumb === "max" ? 6 : 5 }}
         />
@@ -314,7 +316,7 @@ function NumberRangeFilter({
         <div className="grid grid-cols-2 gap-2">
           <label className="min-w-0">
             <span className="mb-1.5 block text-[11px] text-slate">
-              Min ({unit})
+              {t("min")} ({unit})
             </span>
 
             <input
@@ -327,14 +329,14 @@ function NumberRangeFilter({
                 setMinimum(event.target.value);
                 setError(null);
               }}
-              placeholder="Any"
+              placeholder={t("any")}
               className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none transition-colors placeholder:text-muted focus:border-brand-accent focus:ring-2 focus:ring-[rgba(31,58,50,0.15)]"
             />
           </label>
 
           <label className="min-w-0">
             <span className="mb-1.5 block text-[11px] text-slate">
-              Max ({unit})
+              {t("max")} ({unit})
             </span>
 
             <input
@@ -347,7 +349,7 @@ function NumberRangeFilter({
                 setMaximum(event.target.value);
                 setError(null);
               }}
-              placeholder="Any"
+              placeholder={t("any")}
               className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none transition-colors placeholder:text-muted focus:border-brand-accent focus:ring-2 focus:ring-[rgba(31,58,50,0.15)]"
             />
           </label>
@@ -360,7 +362,7 @@ function NumberRangeFilter({
             "mt-3 w-full rounded-lg",
           )}
         >
-          Apply range
+          {t("applyRange")}
         </button>
       </form>
 
@@ -430,6 +432,7 @@ function NumberRangeFilter({
 }
 
 function FilterControls({ compact = false }: { compact?: boolean }) {
+  const t = useTranslations("Customer.Catalog");
   const { query, update, clearAll, isPending } = useListing();
 
   const selectedColors = query.color ?? [];
@@ -476,18 +479,18 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
 
             <div className="min-w-0">
               <h2 className="font-serif text-lg font-medium text-ink">
-                Refine selection
+                {t("refineSelection")}
               </h2>
               <p className="mt-0.5 text-[11px] text-slate">
-                Find the right diamond.
+                {t("findRightDiamond")}
               </p>
             </div>
           </div>
         ) : (
           <div>
-            <p className="text-xs font-semibold text-ink">Your filters</p>
+            <p className="text-xs font-semibold text-ink">{t("yourFilters")}</p>
             <p className="mt-0.5 text-[11px] text-slate">
-              {activeCount} active
+              {activeCount} {t("active")}
             </p>
           </div>
         )}
@@ -499,7 +502,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
             className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[11px] font-semibold text-brand-accent transition-colors hover:bg-[var(--brand-accent-muted)] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-accent)]"
           >
             <RotateCcw className="size-3.5" aria-hidden="true" />
-            Reset
+            {t("reset")}
           </button>
         )}
       </div>
@@ -509,7 +512,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
           role="status"
           className="border-b border-line px-4 py-2 text-[11px] text-brand-accent"
         >
-          Updating diamonds…
+          {t("updatingDiamonds")}
         </p>
       )}
 
@@ -520,7 +523,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
       >
         <AccordionItem value="carat" className="border-line">
           <AccordionTrigger className="py-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-accent)]">
-            Carat weight
+            {t("caratWeight")}
           </AccordionTrigger>
 
           <AccordionContent>
@@ -544,7 +547,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
 
         <AccordionItem value="price" className="border-line">
           <AccordionTrigger className="py-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-accent)]">
-            Price range
+            {t("priceRange")}
           </AccordionTrigger>
 
           <AccordionContent>
@@ -569,12 +572,12 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
 
         <AccordionItem value="colour" className="border-line">
           <AccordionTrigger className="py-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-accent)]">
-            Colour grade
+            {t("colourGrade")}
           </AccordionTrigger>
 
           <AccordionContent>
             <ChoiceGroup
-              label="Select colour"
+              label={t("selectColour")}
               values={COLORS}
               selected={selectedColors}
               onToggle={(value) =>
@@ -588,12 +591,12 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
 
         <AccordionItem value="clarity" className="border-line">
           <AccordionTrigger className="py-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-accent)]">
-            Clarity grade
+            {t("clarityGrade")}
           </AccordionTrigger>
 
           <AccordionContent>
             <ChoiceGroup
-              label="Select clarity"
+              label={t("selectClarity")}
               values={CLARITIES}
               selected={selectedClarities}
               onToggle={(value) =>
@@ -607,13 +610,13 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
 
         <AccordionItem value="advanced" className="border-line">
           <AccordionTrigger className="py-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-accent)]">
-            Advanced filters
+            {t("advancedFilters")}
           </AccordionTrigger>
 
           <AccordionContent>
             <div className="space-y-5">
               <ChoiceGroup
-                label="Certification laboratory"
+                label={t("certificationLab")}
                 values={LABS}
                 selected={selectedLabs}
                 onToggle={(value) =>
@@ -624,7 +627,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
               />
 
               <ChoiceGroup
-                label="Cut grade"
+                label={t("cutGrade")}
                 values={CUTS}
                 selected={selectedCuts}
                 onToggle={(value) =>
@@ -635,7 +638,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
               />
 
               <ChoiceGroup
-                label="Polish"
+                label={t("polish")}
                 values={FINISHES}
                 selected={selectedPolish}
                 onToggle={(value) =>
@@ -646,7 +649,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
               />
 
               <ChoiceGroup
-                label="Symmetry"
+                label={t("symmetry")}
                 values={FINISHES}
                 selected={selectedSymmetry}
                 onToggle={(value) =>
@@ -657,7 +660,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
               />
 
               <ChoiceGroup
-                label="Fluorescence"
+                label={t("fluorescence")}
                 values={FLUORESCENCE}
                 selected={selectedFluorescence}
                 onToggle={(value) =>
@@ -672,7 +675,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
 
               <div>
                 <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-accent">
-                  Availability
+                  {t("availability")}
                 </p>
 
                 <div className="flex flex-wrap gap-2">
@@ -685,7 +688,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
                     }
                   >
                     <Truck className="size-3.5" aria-hidden="true" />
-                    Quick ship
+                    {t("quickShip")}
                   </FilterChip>
 
                   <FilterChip
@@ -697,7 +700,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
                     }
                   >
                     <ImageIcon className="size-3.5" aria-hidden="true" />
-                    With images
+                    {t("withImages")}
                   </FilterChip>
                 </div>
               </div>
@@ -710,6 +713,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
 }
 
 export function FilterPanel() {
+  const t = useTranslations("Customer.Catalog");
   const { query, totalItems } = useListing();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -734,7 +738,7 @@ export function FilterPanel() {
                 className="size-4 text-brand-accent"
                 aria-hidden="true"
               />
-              Filters
+              {t("filters")}
             </span>
 
             <span className="inline-flex items-center gap-2">
@@ -745,7 +749,7 @@ export function FilterPanel() {
               )}
 
               <span className="text-[11px] text-slate">
-                Refine results
+                {t("refineResults")}
               </span>
             </span>
           </button>
@@ -760,7 +764,7 @@ export function FilterPanel() {
       <Dialog
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
-        title="Refine diamonds"
+        title={t("refineDiamonds")}
         side="left"
         footer={
           <button
@@ -771,7 +775,7 @@ export function FilterPanel() {
               "w-full",
             )}
           >
-            View {(totalItems ?? 0).toLocaleString("en-IN")} diamonds
+            {t("viewDiamonds", { count: (totalItems ?? 0).toLocaleString() })}
           </button>
         }
       >
