@@ -91,7 +91,28 @@ tar -xzf "$RELEASE" -C "$NEW_DIR"
 
 # Runtime secrets stay on the server; copy them into the new version
 install -m 600 "$APP_DIR/.env.production" "$NEW_DIR/.env.production"
-# The API is on this VM, so use loopback and preserve all other server env values.
+# The /api and /images rewrites were fixed when the release was BUILT (in CI);
+# changing API_INTERNAL_URL here does not change them. Refuse a release whose
+# /api rewrite does not point at the backend on this VM, before touching the live site.
+EXPECTED_API_REWRITE="http://127.0.0.1:8080/api/v1/:path*"
+if ! ACTUAL_API_REWRITE=$(node -e '
+  const m = require(process.argv[1]);
+  const r = m.rewrites || [];
+  const all = Array.isArray(r) ? r : [...(r.beforeFiles || []), ...(r.afterFiles || []), ...(r.fallback || [])];
+  const api = all.find((x) => x.source === "/api/:path*");
+  process.stdout.write(api ? api.destination : "none");
+' "$NEW_DIR/.next/routes-manifest.json"); then
+  echo "Could not read .next/routes-manifest.json in the release." >&2
+  exit 1
+fi
+if [ "$ACTUAL_API_REWRITE" != "$EXPECTED_API_REWRITE" ]; then
+  echo "Release forwards /api to '$ACTUAL_API_REWRITE', expected '$EXPECTED_API_REWRITE'." >&2
+  echo "Rebuild it in CI; the live site was not changed." >&2
+  exit 1
+fi
+
+# Server-side fetches (config.ts) read API_INTERNAL_URL when the app starts, so set
+# it too. The API is on this VM, so use loopback and preserve all other env values.
 sed -i -E '/^[[:space:]]*(export[[:space:]]+)?API_INTERNAL_URL[[:space:]]*=/d' "$NEW_DIR/.env.production"
 printf '\nAPI_INTERNAL_URL=http://127.0.0.1:8080\n' >> "$NEW_DIR/.env.production"
 
