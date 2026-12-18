@@ -22,7 +22,8 @@ function message(error: unknown) {
 }
 
 export default function SellersPage() {
-  const { user } = sessionStore.useSession();
+  const { user, status } = sessionStore.useSession();
+  if (status === "loading") return <p role="status">Checking access…</p>;
   if (user?.role !== "ADMIN") return <p>Only administrators can review sellers.</p>;
   return <Applications />;
 }
@@ -176,7 +177,19 @@ function Review({ id, close, refresh, done, saving, setSaving }: {
           }).map(([key, value]) => <div key={key}><dt className="text-slate">{key}</dt>
             <dd className="whitespace-pre-wrap break-words">{value || "—"}</dd></div>)}
         </dl>
-        {!seller.emailVerified && <p>Email verification is required before approval.</p>}
+        {!action && !seller.emailVerified && seller.status !== "APPROVED" && (
+          <div className="space-y-2 text-sm">
+            <p>Email verification is required before approval.</p>
+            <button className={button} disabled={saving} onClick={() => {
+              setError("");
+              setSeller(undefined);
+              setAction(undefined);
+              setNote("");
+              setAttempt(n => n + 1);
+              refresh();
+            }}>Refresh verification status</button>
+          </div>
+        )}
         {!action ? <div className="flex gap-3">{allowedDecisions(seller).map(choice =>
           <button key={choice} className={button} onClick={() => {
             setError("");

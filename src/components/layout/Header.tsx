@@ -75,8 +75,9 @@ export function Header() {
               src="/Keian_Luxandor_logo2.png"
               alt="KEIAN Luxandor"
               width={160}
-              height={100}
-              sizes="200px"
+              height={160}
+              className="h-auto w-40"
+              sizes="160px"
               priority
               fetchPriority="high"
             />

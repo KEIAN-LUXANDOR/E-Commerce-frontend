@@ -4,6 +4,7 @@ import { useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Link, getPathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { ResendVerification } from "@/components/auth/ResendVerification";
 import { ApiError } from "@/lib/api/client";
 import { loginSeller, registerSeller } from "@/lib/api/sellers";
 import { sessionStore } from "@/lib/session";
@@ -37,7 +38,7 @@ export function SellerForm({ register = false, reason }: { register?: boolean; r
   const locale = useLocale() as Locale;
   const session = sessionStore.useSession();
   const [busy, setBusy] = useState(false);
-  const [received, setReceived] = useState(false);
+  const [verificationEmail, setVerificationEmail] = useState("");
   const [error, setError] = useState(reason ? t(reason) : "");
   const [support, setSupport] = useState(reason === "suspended");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -52,6 +53,7 @@ export function SellerForm({ register = false, reason }: { register?: boolean; r
     setErrors({});
     setError("");
     setSupport(false);
+    setVerificationEmail("");
     if (register && (password.length < 8 || !password.trim() || new TextEncoder().encode(password).length > 72)) {
       setErrors({ password: t("passwordHint") });
       return;
@@ -65,7 +67,7 @@ export function SellerForm({ register = false, reason }: { register?: boolean; r
           gstNumber: value("gstNumber").toUpperCase() || undefined, website: value("website") || undefined,
           about: value("about") || undefined,
         });
-        setReceived(true);
+        setVerificationEmail(email);
       } else {
         await loginSeller({ email, password });
         // Reload the shared session from /auth/me instead of treating a seller profile as an AuthUser.
@@ -78,8 +80,13 @@ export function SellerForm({ register = false, reason }: { register?: boolean; r
         if (err.status === 409 && register) setErrors({ email: t("taken") });
         else if (err.status === 401) setError(t("invalid"));
         else if (refusal) {
+          if (refusal === "pending") setVerificationEmail(email);
           setSupport(refusal === "suspended");
-          setError(refusal === "rejected" && err.detail ? err.detail : t(refusal));
+          // The API may include its own rejection sentence before the review note.
+          const note = refusal === "rejected"
+            ? err.detail?.replace(/^Your seller application was not approved\.\s*(Reason:\s*)?/i, "").trim()
+            : "";
+          setError(note ? `${t(refusal)} ${note}` : t(refusal));
         } else {
           setErrors(err.fieldErrors);
           setError(err.detail || t("failed"));
@@ -89,8 +96,9 @@ export function SellerForm({ register = false, reason }: { register?: boolean; r
     setBusy(false);
   }
 
-  if (received) return <div role="status" className="space-y-5">
-    <h1 className={title}>{t("received")}</h1><p>{t("check")}</p>
+  if (register && verificationEmail) return <div className="space-y-5">
+    <h1 className={title}>{t("received")}</h1><p role="status">{t("check")}</p>
+    <ResendVerification email={verificationEmail} />
     <Link className={link} href="/seller/login">{t("login")}</Link>
   </div>;
 
@@ -101,31 +109,37 @@ export function SellerForm({ register = false, reason }: { register?: boolean; r
   </div>;
 
   return (
-    <form onSubmit={submit} className="space-y-6" aria-busy={busy}>
-      <h1 className={title}>{t(register ? "apply" : "login")}</h1>
-      {register && <p className="text-sm leading-6 text-slate">{t("intro")}</p>}
-      <fieldset disabled={busy} className={register ? "grid gap-5 sm:grid-cols-2" : "grid gap-5"}>
-        {(register ? keys : loginKeys).map(name => {
-          const props = fields[name];
-          const invalid = Boolean(errors[name]);
-          return <label key={name} className={"min-w-0 text-sm font-medium " + (register && (name === "about" || name === "website") ? "sm:col-span-2" : "")}>
-            {t(name)} {!props.required && <span className="text-xs text-slate">({t("optional")})</span>}
-            {name === "about" ? <textarea name={name} maxLength={2000} rows={4} className={input} aria-invalid={invalid} /> :
-              <input {...props} name={name} className={input} aria-invalid={invalid}
-                {...(!register && name === "password" ? { autoComplete: "current-password", minLength: undefined, maxLength: undefined } : {})} />}
-            {invalid ? <span role="alert" className="mt-1 block text-xs text-out">{errors[name]}</span> :
-              register && name === "password" && <span className="mt-1 block text-xs text-slate">{t("passwordHint")}</span>}
-          </label>;
-        })}
-      </fieldset>
-      {error && <div role="alert" className="border-s-2 border-out bg-stone p-4 text-sm">{error} {support && <Link className={link} href="/contact">{t("support")}</Link>}</div>}
-      <button disabled={busy || session.status === "loading"} className="btn btn-primary w-full disabled:opacity-60">
-        {t(busy ? "loading" : register ? "submit" : "login")}
-      </button>
-      <div className="flex flex-wrap justify-between gap-3">
-        <Link className={link} href={register ? "/seller/login" : "/seller/register"}>{t(register ? "login" : "apply")}</Link>
-        <Link className={link} href="/login">{t("customer")}</Link>
-      </div>
-    </form>
+    <>
+      <form onSubmit={submit} className="space-y-6" aria-busy={busy}>
+        <h1 className={title}>{t(register ? "apply" : "login")}</h1>
+        {register && <p className="text-sm leading-6 text-slate">{t("intro")}</p>}
+        <fieldset disabled={busy} className={register ? "grid gap-5 sm:grid-cols-2" : "grid gap-5"}>
+          {(register ? keys : loginKeys).map(name => {
+            const props = fields[name];
+            const invalid = Boolean(errors[name]);
+            return <label key={name} className={"min-w-0 text-sm font-medium " + (register && (name === "about" || name === "website") ? "sm:col-span-2" : "")}>
+              {t(name)} {!props.required && <span className="text-xs text-slate">({t("optional")})</span>}
+              {name === "about" ? <textarea name={name} maxLength={2000} rows={4} className={input} aria-invalid={invalid} /> :
+                <input {...props} name={name} className={input} aria-invalid={invalid}
+                  {...(!register && name === "password" ? { autoComplete: "current-password", minLength: undefined, maxLength: undefined } : {})} />}
+              {invalid ? <span role="alert" className="mt-1 block text-xs text-out">{errors[name]}</span> :
+                register && name === "password" && <span className="mt-1 block text-xs text-slate">{t("passwordHint")}</span>}
+            </label>;
+          })}
+        </fieldset>
+        {error && <div role="alert" className="border-s-2 border-out bg-stone p-4 text-sm">{error} {support && <Link className={link} href="/contact">{t("support")}</Link>}</div>}
+        <button disabled={busy || session.status === "loading"} className="btn btn-primary w-full disabled:opacity-60">
+          {t(busy ? "loading" : register ? "submit" : "login")}
+        </button>
+        <div className="flex flex-wrap justify-between gap-3">
+          <Link className={link} href={register ? "/seller/login" : "/seller/register"}>{t(register ? "login" : "apply")}</Link>
+          <Link className={link} href="/login">{t("customer")}</Link>
+        </div>
+      </form>
+      {verificationEmail && <div className="mt-6 border-t border-line pt-4">
+        <p className="mb-2 text-sm">{t("verify")}</p>
+        <ResendVerification email={verificationEmail} />
+      </div>}
+    </>
   );
 }

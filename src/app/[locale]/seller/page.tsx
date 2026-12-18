@@ -19,22 +19,48 @@ export default function SellerProfile() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (busy) return;
     const controller = new AbortController();
     const { signal } = controller;
-    getSeller(signal).then(result => {
-      if (!signal.aborted) setProfile(result);
-    }).catch(err => {
-      if (signal.aborted) return;
-      if (err instanceof ApiError && (err.status === 401 || err.code === "SELLER_SUSPENDED")) {
-        clearCsrfToken();
-        sessionStore.clear();
-        router.replace("/seller/login?reason=" + (err.status === 401 ? "expired" : "suspended"));
-        return;
+    let checking = false;
+
+    async function refresh() {
+      if (signal.aborted || checking || document.hidden) return;
+      checking = true;
+      try {
+        const result = await getSeller(signal);
+        if (!signal.aborted) {
+          setProfile(result);
+          setError(undefined);
+        }
+      } catch (err) {
+        if (signal.aborted) return;
+        setProfile(undefined);
+        if (err instanceof ApiError && (err.status === 401 || err.code === "SELLER_SUSPENDED")) {
+          controller.abort();
+          clearCsrfToken();
+          sessionStore.clear();
+          router.replace("/seller/login?reason=" + (err.status === 401 ? "expired" : "suspended"));
+          return;
+        }
+        setError(err instanceof ApiError && err.status === 403 ? "wrong" : "failed");
+      } finally {
+        checking = false;
       }
-      setError(err instanceof ApiError && err.status === 403 ? "wrong" : "failed");
-    });
-    return () => controller.abort();
-  }, [router, attempt]);
+    }
+
+    // Detect suspensions when returning to a tab and during an active session.
+    void refresh();
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [router, attempt, busy]);
 
   async function signOut() {
     setBusy(true);

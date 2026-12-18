@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+import { ResendVerification } from "@/components/auth/ResendVerification";
 import { ApiError } from "@/lib/api/client";
 import { verifyEmail } from "@/lib/api/auth";
 import { getTranslations } from "next-intl/server";
@@ -66,15 +67,6 @@ export default async function VerifyEmailPage({ searchParams }: Props) {
         </Link>
 
         <Link className="block text-sm underline" href="/seller/login">{seller("login")}</Link>
-        <p className="text-xs leading-5 text-muted">
-          {t("needVerificationLink")} {" "}
-          <Link
-            href="/register"
-            className="font-medium text-loupe underline-offset-4 transition-colors hover:text-ink hover:underline"
-          >
-            {t("createAccount")}
-          </Link>
-        </p>
       </div>
     </div>
   );
@@ -91,23 +83,19 @@ async function VerifyEmailContent({
   let verified = false;
 
   if (!token) {
-    message =
-      t("resendVerification");
+    message = t("needVerificationLink");
   } else {
     try {
       const response = await verifyEmail(token);
       message = response.message;
       verified = true;
     } catch (error) {
-      if (!(error instanceof ApiError)) throw error;
-      message = error.message;
+      message = error instanceof ApiError ? error.message : (await getTranslations("Seller"))("failed");
     }
   }
 
   return (
     <div
-      role={verified ? "status" : "alert"}
-      aria-live={verified ? "polite" : "assertive"}
       className={`space-y-4 rounded-xl border px-5 py-6 sm:px-6 ${
         verified
           ? "border-ok/25 bg-ok-bg"
@@ -126,20 +114,19 @@ async function VerifyEmailContent({
         )}
       </div>
 
-      <div className="space-y-2">
+      <div role={verified ? "status" : "alert"} className="space-y-2">
         <h2
           className={`font-serif text-xl font-medium tracking-tight ${
             verified ? "text-ink" : "text-out"
           }`}
         >
-          {verified ? t("verificationSent") : t("verifyEmail")}
+          {verified ? message : t("verifyEmail")}
         </h2>
 
-        <p className="mx-auto max-w-sm text-sm leading-6 text-slate">
-          {message}
-        </p>
+        {!verified && <p className="mx-auto max-w-sm text-sm leading-6 text-slate">{message}</p>}
       </div>
 
+      {!verified && <ResendVerification />}
       {verified && (
         <div className="border-t border-ok/15 pt-3">
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ok">
