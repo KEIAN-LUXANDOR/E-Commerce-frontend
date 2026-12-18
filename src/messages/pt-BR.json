@@ -1,5 +1,7 @@
 {
   "Seller": {
+    "phoneCountryError": "Informe um telefone com o código internacional, como +91.",
+    "passwordSetupAfterApproval": "Após a aprovação, use “Esqueceu a senha?” na página de login do vendedor para definir sua senha por e-mail.",
     "apply": "Venda conosco",
     "partner": "Você fornece diamantes?",
     "login": "Entrar como vendedor",

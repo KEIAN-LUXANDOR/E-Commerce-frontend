@@ -44,7 +44,9 @@ describe("Seller applications", () => {
     request.mockResolvedValueOnce(reply(seller, 201));
     const { container } = show(<SellerForm register />);
     const fields = { fullName: "A Seller", businessName: seller.businessName, email: seller.email,
-      password: "test-only-123", phone: "+91 98765 43210", country: "in" };
+      phone: "+44 7400 123456" };
+    expect(container.querySelector('[name="password"]')).toBeNull();
+    expect(container.querySelector('[name="country"]')).toBeNull();
     for (const [name, value] of Object.entries(fields)) {
       fireEvent.change(container.querySelector('[name="' + name + '"]')!, { target: { value } });
     }
@@ -62,7 +64,10 @@ describe("Seller applications", () => {
     expect(request).toHaveBeenCalledWith("/api/seller/register", expect.objectContaining({
       method: "POST", credentials: "include",
     }));
-    expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toEqual({ ...fields, country: "IN" });
+    const body = JSON.parse(String(request.mock.calls[0][1]?.body));
+    expect(body).toEqual({ ...fields, country: "GB", password: expect.any(String) });
+    expect(body.password).toMatch(/^[a-f0-9]{64}$/);
+    expect(screen.getByText(messages.Seller.passwordSetupAfterApproval)).toBeVisible();
   });
 
   it("offers another attempt when a new verification link cannot be requested", async () => {

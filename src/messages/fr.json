@@ -1,5 +1,7 @@
 {
   "Seller": {
+    "phoneCountryError": "Saisissez un numéro avec son indicatif international, par exemple +91.",
+    "passwordSetupAfterApproval": "Après approbation, utilisez « Mot de passe oublié ? » sur la page de connexion vendeur pour définir votre mot de passe par e-mail.",
     "apply": "Vendre avec nous",
     "partner": "Vous fournissez des diamants ?",
     "login": "Connexion vendeur",

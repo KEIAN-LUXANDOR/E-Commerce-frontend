@@ -1,5 +1,7 @@
 {
   "Seller": {
+    "phoneCountryError": "Geben Sie eine Telefonnummer mit internationaler Vorwahl ein, etwa +91.",
+    "passwordSetupAfterApproval": "Verwenden Sie nach der Freigabe „Passwort vergessen?“ auf der Verkäufer-Anmeldeseite, um Ihr Passwort per E-Mail festzulegen.",
     "apply": "Bei uns verkaufen",
     "partner": "Sie liefern Diamanten?",
     "login": "Verkäuferanmeldung",

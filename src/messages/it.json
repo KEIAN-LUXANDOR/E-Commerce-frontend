@@ -1,5 +1,7 @@
 {
   "Seller": {
+    "phoneCountryError": "Inserisci un numero di telefono con il prefisso internazionale, ad esempio +91.",
+    "passwordSetupAfterApproval": "Dopo l’approvazione, usa «Password dimenticata?» nella pagina di accesso venditori per impostare la password via e-mail.",
     "apply": "Vendi con noi",
     "partner": "Fornisci diamanti?",
     "login": "Accesso venditore",

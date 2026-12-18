@@ -1,5 +1,7 @@
 {
   "Seller": {
+    "phoneCountryError": "Enter a phone number with its international calling code, such as +91.",
+    "passwordSetupAfterApproval": "After approval, use “Forgot password?” on the seller sign-in page to set your password by email.",
     "apply": "Sell with us",
     "partner": "Are you a diamond supplier?",
     "login": "Seller sign in",

@@ -1,5 +1,7 @@
 {
   "Seller": {
+    "phoneCountryError": "请输入带国际区号的电话号码，例如 +91。",
+    "passwordSetupAfterApproval": "审核通过后，在卖家登录页面选择“忘记密码？”，通过电子邮件设置密码。",
     "apply": "成为卖家",
     "partner": "您是钻石供应商吗？",
     "login": "卖家登录",
