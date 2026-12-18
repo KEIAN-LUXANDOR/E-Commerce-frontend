@@ -621,6 +621,9 @@
       "nearPrefix": "Cerca de"
     },
     "Cart": {
+      "couponCode": "Código de descuento",
+      "applyCoupon": "Aplicar",
+      "couponError": "No se pudo actualizar el cupón.",
       "title": "Tu cesta",
       "emptyTitle": "Tu cesta está vacía",
       "emptyDescription": "Todavía no has añadido diamantes a tu cesta.",
@@ -707,6 +710,22 @@
       "migrationRemainPlural": "Quedan {count} artículos sin resolver en el carrito."
     },
     "Catalog": {
+      "diamondColour": "Color del diamante",
+      "fancyColour": "Color fantasía",
+      "fancyColours": {
+        "YELLOW": "Amarillo",
+        "PINK": "Rosa",
+        "BLUE": "Azul",
+        "GREEN": "Verde",
+        "ORANGE": "Naranja",
+        "RED": "Rojo",
+        "PURPLE": "Púrpura",
+        "VIOLET": "Violeta",
+        "BROWN": "Marrón",
+        "GRAY": "Gris",
+        "BLACK": "Negro",
+        "WHITE": "Blanco"
+      },
       "filters": "Filtros",
       "yourFilters": "Tus filtros",
       "refineDiamonds": "Refinar diamantes",

@@ -100,9 +100,9 @@ export function OrderDetail({ id }: { id: string }) {
       <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
         <section><h3 className="section-eyebrow text-ink">{t("diamonds")}</h3><OrderItems items={order.items} /></section>
         <aside className="space-y-6">
-          <div className="border border-line bg-stone p-5"><SummaryLines subtotalPaise={order.subtotalPaise} discountPaise={order.discountPaise} shippingPaise={order.shippingPaise} totalPaise={order.totalPaise} totalLabel={paid ? t("paid") : t("total")} /></div>
+          <div className="border border-line bg-stone p-5"><SummaryLines couponCode={order.couponCode} subtotalPaise={order.subtotalPaise} discountPaise={order.discountPaise} shippingPaise={order.shippingPaise} totalPaise={order.totalPaise} totalLabel={paid ? t("paid") : t("total")} /></div>
           <div><h3 className="section-eyebrow mb-2 text-ink">{t("deliveringTo")}</h3><AddressBlock address={order.shippingAddress} /></div>
-          {paid && isEnabled("invoices") && <a href={invoiceUrl(order.orderNumber)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary w-full"><Download className="size-4" aria-hidden /> {t("downloadInvoice")}</a>}
+          {order.paidAt && order.status !== "PENDING_PAYMENT" && isEnabled("invoices") && <a href={invoiceUrl(order.orderNumber)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary w-full"><Download className="size-4" aria-hidden /> {t("downloadInvoice")}</a>}
         </aside>
       </div>
 

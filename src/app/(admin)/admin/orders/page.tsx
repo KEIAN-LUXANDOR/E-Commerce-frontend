@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
 import { AdminHeader, AdminTable, ErrorNote, Loading, NotConnected, useAdminQuery } from "@/components/admin/AdminBits";
 import { OrderStatusBadge, formatDateTime } from "@/components/orders/OrderBits";
-import { listAdminOrders } from "@/lib/api/admin";
+import { getAdminOrderStats, listAdminOrders } from "@/lib/api/admin";
 import type { OrderStatus } from "@/lib/types/order";
 import { formatPrice } from "@/lib/format";
 
@@ -19,9 +20,20 @@ const STATUSES: { value: OrderStatus | ""; label: string }[] = [
 ];
 
 export default function AdminOrdersPage() {
+  return <Suspense fallback={<Loading />}><OrderFilters /></Suspense>;
+}
+
+function OrderFilters() {
+  const requested = useSearchParams().get("status");
+  const initial = STATUSES.find(({ value }) => value === requested)?.value ?? "";
+  return <OrderList key={initial} initial={initial} />;
+}
+
+function OrderList({ initial }: { initial: OrderStatus | "" }) {
+  const stats = useAdminQuery("adminOrders", getAdminOrderStats, []);
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
-  const [status, setStatus] = useState<OrderStatus | "">("");
+  const [status, setStatus] = useState<OrderStatus | "">(initial);
   const [page, setPage] = useState(0);
   const orders = useAdminQuery("adminOrders", () => listAdminOrders({ q: appliedSearch || undefined, status: status || undefined, page, size: 20 }), [appliedSearch, status, page]);
 
@@ -34,6 +46,7 @@ export default function AdminOrdersPage() {
   return (
     <div className="space-y-5">
       <AdminHeader title="Orders" description="Review customer orders and fulfillment status." />
+      {stats.data && stats.data.paymentsToRefund > 0 && <p role="status">Payments awaiting refund: {stats.data.paymentsToRefund}</p>}
       {orders.off && <NotConnected feature="adminOrders" endpoints={["GET /api/v1/admin/orders"]} />}
       {orders.error && <ErrorNote message={orders.error} />}
       <div className="flex flex-wrap gap-3">
@@ -43,7 +56,7 @@ export default function AdminOrdersPage() {
           <button type="submit" className="btn btn-secondary">Search</button>
         </form>
         <select aria-label="Filter orders by status" value={status} onChange={(e) => { setStatus(e.target.value as OrderStatus | ""); setPage(0); }} className="field max-w-xs">
-          {STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+          {STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}{item.value && stats.data ? ` (${stats.data.ordersByStatus[item.value] ?? 0})` : ""}</option>)}
         </select>
       </div>
       {orders.loading && <Loading />}

@@ -6,7 +6,9 @@ import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { Trash2, ArrowRight, ShoppingBag, Loader2 } from "lucide-react";
 import { formatPrice } from "@/lib/format";
-import { useCart, fetchServerCart, removeFromCart } from "@/lib/shop/cart";
+import { useCart, updateCoupon, removeFromCart } from "@/lib/shop/cart";
+import { isEnabled } from "@/config/features";
+import { ApiError } from "@/lib/api/client";
 import { getProducts } from "@/lib/api/products";
 import { productHref, shortTitle, gradeLine } from "@/lib/catalog/product";
 import { hasShopSession, sessionStore } from "@/lib/session";
@@ -21,11 +23,24 @@ interface CartLineItem {
   product?: Product;
 }
 
-export function CartView({ compact = false }: { compact?: boolean }) {
+export function CartView({
+  compact = false,
+  checkout = false,
+  locked = false,
+  onCartBusyChange,
+}: {
+  compact?: boolean;
+  checkout?: boolean;
+  locked?: boolean;
+  onCartBusyChange?: (busy: boolean) => void;
+}) {
   const t = useTranslations("Customer.Cart");
   const { countryCode } = useMarket();
   const cart = useCart();
   const session = sessionStore.useSession();
+  const [code, setCode] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [couponError, setCouponError] = useState("");
   const [removingId, setRemovingId] = useState<string | null>(null);
   // true in the browser, false during server rendering (avoids a hydration mismatch with the saved cart)
   const mounted = useSyncExternalStore(
@@ -66,16 +81,31 @@ export function CartView({ compact = false }: { compact?: boolean }) {
   }, [mounted, rawItemsKey]);
 
   async function handleRemove(variantId: string) {
+    onCartBusyChange?.(true);
     setRemovingId(variantId);
     try {
       await removeFromCart(variantId);
-      if (hasShopSession(session)) {
-        await fetchServerCart();
-      }
     } catch {
       // Quiet fallback
     } finally {
       setRemovingId(null);
+      onCartBusyChange?.(false);
+    }
+  }
+
+  const busy = locked || saving || removingId !== null;
+  async function saveCoupon(value: string | null) {
+    if (busy) return;
+    onCartBusyChange?.(true);
+    setSaving(true);
+    setCouponError("");
+    try {
+      if (await updateCoupon(value)) setCode("");
+    } catch (error) {
+      setCouponError((error instanceof ApiError && error.detail) || t("couponError"));
+    } finally {
+      setSaving(false);
+      onCartBusyChange?.(false);
     }
   }
 
@@ -90,7 +120,7 @@ export function CartView({ compact = false }: { compact?: boolean }) {
   const items = rawItems as CartLineItem[];
   const itemCount = cart?.itemCount ?? items.length;
   const subtotalPaise =
-    cart?.subtotalPaise && cart.subtotalPaise > 0
+    hasShopSession(session)
       ? cart.subtotalPaise
       : items.reduce((acc, i) => {
           const prod = i.product ?? catalogMap[i.variantId];
@@ -175,7 +205,7 @@ export function CartView({ compact = false }: { compact?: boolean }) {
                   <button
                     type="button"
                     onClick={() => handleRemove(line.variantId)}
-                    disabled={removingId === line.variantId}
+                    disabled={busy}
                     aria-label={t("removeItem")}
                     className="p-2 text-slate hover:text-out transition-colors disabled:opacity-40 rounded-lg hover:bg-stone"
                   >
@@ -191,6 +221,31 @@ export function CartView({ compact = false }: { compact?: boolean }) {
       {/* Summary Card */}
       <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-xs space-y-4">
         <h3 className="font-serif text-xl text-ink">{t("orderSummary")}</h3>
+        {hasShopSession(session) && isEnabled("coupons") && (
+          compact && !checkout ? <Link className="text-sm underline" href="/cart">{t("viewFullCart")}</Link> :
+          <form className="flex flex-wrap gap-2" onSubmit={(event) => {
+            event.preventDefault();
+            void saveCoupon(cart.coupon ? null : code);
+          }}>
+            {cart.coupon ? (
+              <span className="flex-1 self-center text-sm">{t("couponCode")} · {cart.coupon.code}</span>
+            ) : (
+              <input className="field min-w-0 flex-1" aria-label={t("couponCode")}
+                placeholder={t("couponCode")} value={code} disabled={busy}
+                onChange={(event) => { setCode(event.target.value); setCouponError(""); }} />
+            )}
+            <button className="btn btn-secondary" disabled={busy || (!cart.coupon && !code.trim())}>
+              {cart.coupon ? t("remove") : t("applyCoupon")}
+            </button>
+            {couponError && <p className="w-full text-sm text-out" role="alert">{couponError}</p>}
+          </form>
+        )}
+        {cart.coupon && (
+          <div className="flex justify-between text-sm text-ok">
+            <span>{compact ? cart.coupon.code : cart.coupon.description || t("couponCode")}</span>
+            <span>−{formatPrice(cart.discountPaise ?? cart.coupon.discountPaise)}</span>
+          </div>
+        )}
 
         <div className="space-y-2.5 text-sm text-slate border-b border-line pb-4">
           <div className="flex justify-between">
@@ -216,7 +271,7 @@ export function CartView({ compact = false }: { compact?: boolean }) {
           <span className="font-medium text-ink text-base">
             {countryCode === "IN" ? t("totalAmount") : t("subtotal")}
           </span>
-          <span className="font-mono text-2xl font-bold text-ink">{formatPrice(subtotalPaise)}</span>
+          <span className="font-mono text-2xl font-bold text-ink">{formatPrice(cart.totalPaise ?? subtotalPaise)}</span>
         </div>
         {countryCode === "IN" ? (
           <p className="text-xs text-muted">{t("gstNote")}</p>
@@ -234,10 +289,11 @@ export function CartView({ compact = false }: { compact?: boolean }) {
 
         {!compact && (
           <div className="pt-2">
-            <Link href="/checkout" className="block w-full">
+            <Link href="/checkout" className="block w-full" aria-disabled={busy || hasUnavailableItems}
+              onClick={(event) => { if (busy || hasUnavailableItems) event.preventDefault(); }}>
               <Button
                 size="lg"
-                disabled={hasUnavailableItems || items.length === 0}
+                disabled={busy || hasUnavailableItems}
                 className="w-full shadow-md"
                 rightIcon={<ArrowRight className="h-4 w-4" />}
               >

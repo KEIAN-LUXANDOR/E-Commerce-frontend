@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  AdminHeader,
+  AdminHeader, AdminPagination,
   ErrorNote,
   Loading,
   NotConnected,
@@ -195,7 +195,8 @@ function ConsultationEnquiries() {
   const [status, setStatus] = useState<EnquiryStatus | "">("");
   const [busyId, setBusyId] = useState<string>();
   const [error, setError] = useState<string>();
-  const enquiries = useAdminQuery("adminEnquiries", () => listEnquiries({ status: status || undefined }), [status]);
+  const [page, setPage] = useState(0);
+  const enquiries = useAdminQuery("adminEnquiries", () => listEnquiries({ status: status || undefined, page, size: 20 }), [status, page]);
 
   async function updateStatus(id: string, value: EnquiryStatus) {
     setBusyId(id);
@@ -216,11 +217,12 @@ function ConsultationEnquiries() {
       {error && <ErrorNote message={error} />}
       {enquiries.error && <ErrorNote message={enquiries.error} />}
       <label className="block max-w-xs space-y-1 text-sm">Filter by status
-        <select value={status} onChange={(e) => setStatus(e.target.value as EnquiryStatus | "")} className="field">
+        <select value={status} onChange={(e) => { setPage(0); setStatus(e.target.value as EnquiryStatus | ""); }} className="field">
           <option value="">All statuses</option>{STATUSES.map((item) => <option key={item} value={item}>{item.replace("_", " ")}</option>)}
         </select>
       </label>
       {enquiries.loading && <Loading />}
+      {enquiries.data && <AdminPagination page={page} totalPages={enquiries.data.totalPages} onChange={setPage} />}
       {enquiries.data && enquiries.data.items.length === 0 && <p className="border border-line bg-white p-6 text-sm text-slate">No enquiries found.</p>}
       <div className="grid gap-4">
         {enquiries.data?.items.map((item) => (

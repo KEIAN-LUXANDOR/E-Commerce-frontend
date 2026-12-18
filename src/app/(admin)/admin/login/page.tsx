@@ -7,11 +7,7 @@ import { login } from "@/lib/api/auth";
 import { sessionStore } from "@/lib/session";
 import { ApiError } from "@/lib/api/client";
 
-function isAdminUser(role?: string | null): boolean {
-  if (!role) return false;
-  const r = role.toUpperCase();
-  return r === "ADMIN" || r === "OWNER";
-}
+import { isAdminRole } from "@/lib/types/auth";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -31,9 +27,9 @@ export default function AdminLoginPage() {
       const user = await login({ email, password });
       
       // Block customers from accessing the admin panel
-      if (!isAdminUser(user?.role)) {
+      if (!isAdminRole(user?.role)) {
         await sessionStore.logout();
-        setError("This account is a Customer account. Use the store login instead, or sign in with an Owner / Admin account.");
+        setError("Sign in with an administrator account to access this page.");
         setLoading(false);
         return;
       }

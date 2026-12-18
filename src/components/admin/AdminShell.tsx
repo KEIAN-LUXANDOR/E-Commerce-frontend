@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  PackageCheck, RotateCcw, FileUp,
   LayoutDashboard,
   Gem,
   ShoppingCart,
@@ -16,6 +17,7 @@ import {
   X,
   MessageSquare
 } from "lucide-react";
+import { isAdminRole } from "@/lib/types/auth";
 import { sessionStore } from "@/lib/session";
 import { CONTACT_MESSAGES_UPDATED_EVENT, getContactMessageStats } from "@/lib/api/admin";
 
@@ -23,6 +25,9 @@ const NAV = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Inventory", href: "/admin/inventory", icon: Gem },
   { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
+  { label: "Packing", href: "/admin/packing", icon: PackageCheck },
+  { label: "Returns", href: "/admin/returns", icon: RotateCcw },
+  { label: "CSV import", href: "/admin/import", icon: FileUp },
   { label: "Customers", href: "/admin/clients", icon: Users },
   { label: "Sellers", href: "/admin/sellers", icon: Store },
   { label: "Enquiries", href: "/admin/enquiries", icon: MessageSquare },
@@ -37,8 +42,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [newContactMessages, setNewContactMessages] = useState<number>();
 
-  const role = session?.user?.role?.toUpperCase();
-  const isAuthorized = role === "ADMIN" || role === "OWNER";
+  const isAuthorized = isAdminRole(session.user?.role);
 
   // The login and "no access" pages must show to people who aren't admins yet
   const isPublicAdminPage = pathname === "/admin/login" || pathname === "/admin/unauthorized";
@@ -113,7 +117,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
           <nav className="flex-1 space-y-1 p-4 overflow-y-auto">
             {NAV.map((item) => {
-              if (item.href === "/admin/sellers" && role !== "ADMIN") return null;
               const isInventoryRoute = item.href === "/admin/inventory" && pathname.startsWith("/admin/diamonds");
               const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`) || isInventoryRoute;
               const Icon = item.icon;

@@ -16,6 +16,11 @@ export const ORIGIN_VALUES = ["NATURAL", "LAB_GROWN"] as const;
 export const SORT_VALUES = ["recommended", "newest", "price_asc", "price_desc", "carat_asc", "carat_desc"] as const;
 
 export type Shape = (typeof SHAPE_VALUES)[number];
+export const FANCY_COLOR_VALUES = [
+  "YELLOW", "PINK", "BLUE", "GREEN", "ORANGE", "RED", "PURPLE", "VIOLET", "BROWN", "GRAY", "BLACK", "WHITE",
+] as const;
+
+export type FancyColor = (typeof FANCY_COLOR_VALUES)[number];
 export type DiamondColor = (typeof COLOR_VALUES)[number];
 export type Clarity = (typeof CLARITY_VALUES)[number];
 export type Cut = (typeof CUT_VALUES)[number];
@@ -98,6 +103,7 @@ export interface ProductQuery {
   minPrice?: number;
   maxPrice?: number;
   color?: DiamondColor[];
+  fancyColor?: FancyColor[];
   clarity?: Clarity[];
   cut?: Cut[];
   polish?: Finish[];

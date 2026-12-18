@@ -621,6 +621,9 @@
       "nearPrefix": "Near"
     },
     "Cart": {
+      "couponCode": "Discount code",
+      "applyCoupon": "Apply",
+      "couponError": "Could not update coupon. Try again.",
       "title": "Your cart",
       "emptyTitle": "Your cart is empty",
       "emptyDescription": "You haven't added any diamonds to your cart yet.",
@@ -707,6 +710,22 @@
       "migrationRemainPlural": "{count} unresolved cart items remain."
     },
     "Catalog": {
+      "diamondColour": "Diamond colour",
+      "fancyColour": "Fancy colour",
+      "fancyColours": {
+        "YELLOW": "Yellow",
+        "PINK": "Pink",
+        "BLUE": "Blue",
+        "GREEN": "Green",
+        "ORANGE": "Orange",
+        "RED": "Red",
+        "PURPLE": "Purple",
+        "VIOLET": "Violet",
+        "BROWN": "Brown",
+        "GRAY": "Grey",
+        "BLACK": "Black",
+        "WHITE": "White"
+      },
       "filters": "Filters",
       "yourFilters": "Your filters",
       "refineDiamonds": "Refine diamonds",

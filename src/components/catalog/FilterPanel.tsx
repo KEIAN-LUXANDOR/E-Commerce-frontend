@@ -22,18 +22,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { countActiveFilters } from "@/lib/catalog/query";
 import { cn } from "@/lib/utils";
 
+import { COLOR_VALUES, FANCY_COLOR_VALUES } from "@/lib/types/product";
 import type {
-  DiamondColor,
   Clarity,
   Cut,
   Finish,
   Fluorescence,
   Lab,
 } from "@/lib/types/product";
-
-const COLORS: readonly DiamondColor[] = [
-  "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
-];
 
 const CLARITIES: readonly Clarity[] = [
   "FL", "IF", "VVS1", "VVS2", "VS1", "VS2", "SI1", "SI2", "I1", "I2", "I3",
@@ -98,11 +94,13 @@ function ChoiceGroup<T extends string>({
   values,
   selected,
   onToggle,
+  formatLabel = formatChoice,
 }: {
   label: string;
   values: readonly T[];
   selected: readonly T[];
   onToggle: (value: T) => void;
+  formatLabel?: (value: T) => string;
 }) {
   return (
     <div className="min-w-0">
@@ -117,7 +115,7 @@ function ChoiceGroup<T extends string>({
             active={selected.includes(value)}
             onClick={() => onToggle(value)}
           >
-            {formatChoice(value)}
+            {formatLabel(value)}
           </FilterChip>
         ))}
       </div>
@@ -436,6 +434,7 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
   const { query, update, clearAll, isPending } = useListing();
 
   const selectedColors = query.color ?? [];
+  const selectedFancyColors = query.fancyColor ?? [];
   const selectedClarities = query.clarity ?? [];
   const selectedLabs = query.lab ?? [];
   const selectedCuts = query.cut ?? [];
@@ -572,20 +571,29 @@ function FilterControls({ compact = false }: { compact?: boolean }) {
 
         <AccordionItem value="colour" className="border-line">
           <AccordionTrigger className="py-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-accent)]">
-            {t("colourGrade")}
+            {t("diamondColour")}
           </AccordionTrigger>
 
           <AccordionContent>
-            <ChoiceGroup
-              label={t("selectColour")}
-              values={COLORS}
-              selected={selectedColors}
-              onToggle={(value) =>
-                update({
-                  color: toggleValue(selectedColors, value),
-                })
-              }
-            />
+            <div className="space-y-4">
+              <ChoiceGroup
+                label={t("colourGrade")}
+                values={COLOR_VALUES}
+                selected={selectedColors}
+                onToggle={(value) =>
+                  update({ color: toggleValue(selectedColors, value), fancyColor: undefined })
+                }
+              />
+              <ChoiceGroup
+                label={t("fancyColour")}
+                values={FANCY_COLOR_VALUES}
+                selected={selectedFancyColors}
+                formatLabel={(value) => t("fancyColours." + value)}
+                onToggle={(value) =>
+                  update({ fancyColor: toggleValue(selectedFancyColors, value), color: undefined })
+                }
+              />
+            </div>
           </AccordionContent>
         </AccordionItem>
 

@@ -1,6 +1,7 @@
 import {
   CLARITY_VALUES,
   COLOR_VALUES,
+  FANCY_COLOR_VALUES,
   CUT_VALUES,
   FINISH_VALUES,
   FLUORESCENCE_VALUES,
@@ -85,6 +86,7 @@ export function parseShopParams(params: SearchParamsRecord, fixedOrigin?: Origin
 
   const q = first(params, "q")?.trim().slice(0, 100);
 
+  const fancyColor = list(params, "fancyColor", FANCY_COLOR_VALUES);
   const query: ProductQuery = {
     q: q || undefined,
     origin,
@@ -93,7 +95,8 @@ export function parseShopParams(params: SearchParamsRecord, fixedOrigin?: Origin
     maxCarat: positiveNumber(first(params, "maxCarat"), 50),
     minPrice: minDollars === undefined ? undefined : Math.round(minDollars) * 100,
     maxPrice: maxDollars === undefined ? undefined : Math.round(maxDollars) * 100,
-    color: list(params, "color", COLOR_VALUES),
+    color: fancyColor ? undefined : list(params, "color", COLOR_VALUES),
+    fancyColor,
     clarity: list(params, "clarity", CLARITY_VALUES),
     cut: list(params, "cut", CUT_VALUES),
     polish: list(params, "polish", FINISH_VALUES),
@@ -129,7 +132,13 @@ export function toApiSearch(query: ProductQuery): string {
   put("maxCarat", query.maxCarat);
   put("minPrice", query.minPrice);
   put("maxPrice", query.maxPrice);
-  putList("color", query.color);
+  if (query.fancyColor?.length) {
+    put("colorType", "FANCY");
+    putList("fancyColor", query.fancyColor);
+  } else if (query.color?.length) {
+    put("colorType", "WHITE");
+    putList("color", query.color);
+  }
   putList("clarity", query.clarity);
   putList("cut", query.cut);
   putList("polish", query.polish);
@@ -161,7 +170,8 @@ export function toShopSearch(query: ProductQuery, view: ShopState["view"] = "gri
   set("maxCarat", query.maxCarat?.toString());
   if (query.minPrice !== undefined) set("minPrice", String(Math.round(query.minPrice / 100)));
   if (query.maxPrice !== undefined) set("maxPrice", String(Math.round(query.maxPrice / 100)));
-  set("color", query.color?.join(","));
+  if (query.fancyColor?.length) set("fancyColor", lower(query.fancyColor));
+  else set("color", query.color?.join(","));
   set("clarity", query.clarity?.join(","));
   set("cut", lower(query.cut));
   set("polish", lower(query.polish));
@@ -181,7 +191,7 @@ export function toShopSearch(query: ProductQuery, view: ShopState["view"] = "gri
 /** How many filters are switched on (for the "Filters (3)" button on phones). */
 export function countActiveFilters(query: ProductQuery): number {
   let count = 0;
-  const lists = [query.shape, query.color, query.clarity, query.cut, query.polish, query.symmetry, query.fluorescence, query.lab];
+  const lists = [query.shape, query.fancyColor?.length ? query.fancyColor : query.color, query.clarity, query.cut, query.polish, query.symmetry, query.fluorescence, query.lab];
   for (const l of lists) {
     if (l && l.length) count += 1;
   }

@@ -460,6 +460,9 @@
       "needVerificationLink": "別の確認用リンクが必要ですか？"
     },
     "Cart": {
+      "couponCode": "クーポンコード",
+      "applyCoupon": "適用",
+      "couponError": "クーポンを更新できませんでした。",
       "title": "カート",
       "emptyTitle": "カートは空です",
       "emptyDescription": "カートにダイヤモンドはまだ追加されていません。",
@@ -698,6 +701,22 @@
       "nearPrefix": "近"
     },
     "Catalog": {
+      "diamondColour": "ダイヤモンドの色",
+      "fancyColour": "ファンシーカラー",
+      "fancyColours": {
+        "YELLOW": "イエロー",
+        "PINK": "ピンク",
+        "BLUE": "ブルー",
+        "GREEN": "グリーン",
+        "ORANGE": "オレンジ",
+        "RED": "レッド",
+        "PURPLE": "パープル",
+        "VIOLET": "バイオレット",
+        "BROWN": "ブラウン",
+        "GRAY": "グレー",
+        "BLACK": "ブラック",
+        "WHITE": "ホワイト"
+      },
       "filters": "検索条件",
       "yourFilters": "フィルター",
       "refineDiamonds": "ダイヤモンドを精製する",

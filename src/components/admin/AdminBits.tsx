@@ -63,7 +63,7 @@ export function useAdminQuery<T>(feature: Feature, load: () => Promise<T>, deps:
   const off = !isEnabled(feature);
   const [data, setData] = useState<T>();
   const [error, setError] = useState<string>();
-  const [loading, setLoading] = useState(!off);
+  const [finished, setFinished] = useState<{ run: () => Promise<T>; tick: number }>();
   const [tick, setTick] = useState(0);
   // eslint-disable-next-line react-hooks/use-memo, react-hooks/exhaustive-deps -- dependencies are supplied by each query caller
   const run = useCallback(load, deps);
@@ -82,14 +82,21 @@ export function useAdminQuery<T>(feature: Feature, load: () => Promise<T>, deps:
         setError(e instanceof Error ? e.message : "Couldn’t load this.");
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setFinished({ run, tick });
       });
     return () => {
       active = false;
     };
   }, [off, run, tick]);
 
-  return { data, error, loading, off, reload: () => setTick((t) => t + 1) };
+  const loading = !off && (finished?.run !== run || finished.tick !== tick);
+  return {
+    data: loading || error ? undefined : data,
+    error: loading ? undefined : error,
+    loading,
+    off,
+    reload: () => setTick((t) => t + 1),
+  };
 }
 
 export function StatCard({ label, value, note, href }: { label: string; value: string; note?: string; href?: string }) {
@@ -145,5 +152,20 @@ export function ErrorNote({ message }: { message: string }) {
     <p role="alert" className="border border-out/30 bg-out-bg p-4 text-sm text-out">
       {message}
     </p>
+  );
+}
+
+export function AdminPagination({ page, totalPages, onChange }: {
+  page: number;
+  totalPages: number;
+  onChange: (page: number) => void;
+}) {
+  if (!page && totalPages <= 1) return null;
+  return (
+    <nav aria-label="Results" className="flex items-center justify-between gap-3 text-sm">
+      <button className="btn btn-secondary" disabled={page === 0} onClick={() => onChange(page - 1)}>Previous</button>
+      <span aria-live="polite">{page < totalPages ? `Page ${page + 1} of ${totalPages}` : "End of results"}</span>
+      <button className="btn btn-secondary" disabled={page + 1 >= totalPages} onClick={() => onChange(page + 1)}>Next</button>
+    </nav>
   );
 }
