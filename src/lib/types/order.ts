@@ -48,6 +48,7 @@ export interface Order {
   items: OrderItem[];
   subtotalPaise: number;
   shippingPaise: number;
+  couponCode?: string | null;
   discountPaise: number;
   /** Tax included in the total, if any (not shown on the site) */
   gstPaise?: number;
@@ -97,7 +98,7 @@ export interface PaymentSession {
 export interface PaymentResult {
   orderNumber: string;
   /** PAID = confirmed. REFUND_REQUIRED = paid after the order expired and a diamond was sold; refunded in full. */
-  paymentStatus: "PAID" | "REFUND_REQUIRED" | "CREATED";
+  paymentStatus: "PAID" | "REFUND_REQUIRED" | "CREATED" | "FAILED" | "REFUNDED";
   message: string;
 }
 
@@ -113,7 +114,7 @@ export interface TrackingResult {
   status: OrderStatus;
   placedAt: string;
   /** City and PIN only */
-  deliverTo: { city: string; pincode: string };
+  deliverTo: { city: string; pincode: string; countryCode?: string } | null;
   shipment: Shipment | null;
   timeline: { status: OrderStatus; at: string }[];
 }

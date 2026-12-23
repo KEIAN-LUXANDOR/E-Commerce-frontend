@@ -22,7 +22,6 @@ export interface Cart {
   itemCount: number;
   subtotalPaise: number;
   hasUnavailableItems: boolean;
-  // ---- planned (coupons). Present once the backend adds coupons. ----
   coupon?: { code: string; discountPaise: number; description: string | null } | null;
   discountPaise?: number;
   totalPaise?: number;
@@ -48,15 +47,15 @@ export function clearCart() {
   return apiFetch<void>("/account/cart", { method: "DELETE" });
 }
 
-// ---------- planned: coupons ----------
+// ---------- coupons ----------
 
-/** PLANNED. Applies a coupon; returns the updated cart. */
+/** Applies a coupon; returns the updated cart. */
 export async function applyCoupon(code: string) {
   requireFeature("coupons");
   return apiFetch<Cart>("/account/cart/coupon", { method: "POST", body: { code } });
 }
 
-/** PLANNED. Removes the coupon; returns the updated cart. */
+/** Removes the coupon; returns the updated cart. */
 export async function removeCoupon() {
   requireFeature("coupons");
   return apiFetch<Cart>("/account/cart/coupon", { method: "DELETE" });

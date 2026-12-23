@@ -3,15 +3,16 @@
 import { useState, type FormEvent } from "react";
 import { AdminHeader, ErrorNote, Loading, NotConnected, useAdminQuery } from "@/components/admin/AdminBits";
 import { isEnabled } from "@/config/features";
-import { cancelAdminOrder, getAdminOrder, markAdminOrderDelivered, shipAdminOrder } from "@/lib/api/admin";
+import { addAdminOrderNote, cancelAdminOrder, getAdminOrder, markAdminOrderDelivered, shipAdminOrder } from "@/lib/api/admin";
 import { invoiceUrl } from "@/lib/api/orders";
 import { OrderStatusBadge, formatDateTime } from "@/components/orders/OrderBits";
-import { formatPrice } from "@/lib/format";
+import { formatMinorCurrency } from "@/lib/market/currency";
 import type { AdminOrder } from "@/lib/types/admin";
 import { getAddressCountryName } from "@/lib/market/address-validation";
 
 export function AdminOrderDetail({ orderNumber }: { orderNumber: string }) {
   const query = useAdminQuery("adminOrders", () => getAdminOrder(orderNumber), [orderNumber]);
+  const [note, setNote] = useState("");
   const [courier, setCourier] = useState("");
   const [trackingNumber, setTrackingNumber] = useState("");
   const [trackingUrl, setTrackingUrl] = useState("");
@@ -56,6 +57,7 @@ export function AdminOrderDetail({ orderNumber }: { orderNumber: string }) {
   if (!query.data) return <ErrorNote message="Order not found." />;
 
   const order: AdminOrder = query.data;
+  const formatPrice = (amount: number) => formatMinorCurrency(amount, order.currency);
   const canCancel = order.status === "PENDING_PAYMENT" || order.status === "PAID";
   return (
     <div className="space-y-6">
@@ -67,7 +69,9 @@ export function AdminOrderDetail({ orderNumber }: { orderNumber: string }) {
         <div><p className="text-xs uppercase text-slate">Status</p><div className="mt-2"><OrderStatusBadge status={order.status} /></div></div>
         <div><p className="text-xs uppercase text-slate">Placed</p><p className="mt-2">{formatDateTime(order.createdAt)}</p></div>
         <div><p className="text-xs uppercase text-slate">Shipping address</p><p className="mt-2">{order.shippingAddress.fullName}<br />{order.shippingAddress.line1}{order.shippingAddress.line2 ? `, ${order.shippingAddress.line2}` : ""}<br />{order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.pincode}<br />{getAddressCountryName(order.shippingAddress.countryCode)}</p></div>
-        <div><p className="text-xs uppercase text-slate">Total</p><p className="mt-2 font-medium">{formatPrice(order.totalPaise)}</p></div>
+        <div><p className="text-xs uppercase text-slate">Total</p><p className="mt-2 font-medium">{formatPrice(order.totalPaise)}</p>
+          {order.couponCode && <p className="text-sm text-ok">{order.couponCode} −{formatPrice(order.discountPaise)}</p>}
+        </div>
       </section>
 
       <section className="border border-line bg-white p-5">
@@ -77,8 +81,29 @@ export function AdminOrderDetail({ orderNumber }: { orderNumber: string }) {
         </ul>
       </section>
 
+      <section className="space-y-3 border border-line bg-white p-5 text-sm">
+        <h2 className="text-xl">Payments and refunds</h2>
+        {!order.payments?.length && !order.refunds?.length && (
+          <p>{order.payment?.razorpayPaymentId ?? "No recorded transactions."}</p>
+        )}
+        {order.payments?.map((payment) => (
+          <div key={payment.attemptNumber} className="break-words border-t border-line pt-3">
+            <p>Attempt {payment.attemptNumber} · {payment.status} · {formatPrice(payment.amountPaise)}</p>
+            <p className="text-slate">{formatDateTime(payment.createdAt)} · {payment.razorpayPaymentId ?? payment.razorpayOrderId}</p>
+            {payment.failureReason && <p className="text-out">{payment.failureReason}</p>}
+          </div>
+        ))}
+        {order.refunds?.map((refund) => (
+          <div key={refund.id} className="break-words border-t border-line pt-3">
+            <p>Refund · {refund.status} · {formatMinorCurrency(refund.amountPaise, refund.currency)} · {refund.reason}</p>
+            <p className="text-slate">{formatDateTime(refund.createdAt)} · {refund.razorpayRefundId ?? refund.id}</p>
+            {refund.lastError && <p className="text-out">{refund.lastError}</p>}
+          </div>
+        ))}
+      </section>
+
       <section className="flex flex-wrap gap-3">
-        {isEnabled("invoices") && <a className="btn btn-secondary" href={invoiceUrl(order.orderNumber)}>Download invoice</a>}
+        {order.paidAt && order.status !== "PENDING_PAYMENT" && isEnabled("invoices") && <a className="btn btn-secondary" href={invoiceUrl(order.orderNumber)}>Download invoice</a>}
         {order.status === "PAID" && (
           <form onSubmit={ship} className="grid w-full gap-3 border border-line bg-white p-5 sm:grid-cols-2">
             <h2 className="text-xl sm:col-span-2">Ship order</h2>
@@ -95,6 +120,40 @@ export function AdminOrderDetail({ orderNumber }: { orderNumber: string }) {
             <button type="submit" className="btn btn-secondary self-end" disabled={busy}>{busy ? "Saving..." : "Cancel order"}</button>
           </form>
         )}
+      </section>
+
+      <section className="grid gap-5 text-sm md:grid-cols-2">
+        <div className="space-y-3 border border-line bg-white p-5">
+          <h2 className="text-xl">Order history</h2>
+          {order.history?.map((entry) => (
+            <div key={entry.at + entry.status}>
+              <OrderStatusBadge status={entry.status} />
+              <p className="mt-1 text-slate">{formatDateTime(entry.at)} · {entry.by || "System"}</p>
+              <p className="break-words">{entry.note}</p>
+            </div>
+          ))}
+        </div>
+        <div className="min-w-0 space-y-3 border border-line bg-white p-5">
+          <h2 className="text-xl">Internal notes</h2>
+          {order.notes?.map((entry) => (
+            <div key={entry.at + entry.by}>
+              <p className="text-slate">{formatDateTime(entry.at)} · {entry.by}</p>
+              <p className="whitespace-pre-wrap break-words">{entry.text}</p>
+            </div>
+          ))}
+          <form className="space-y-2" onSubmit={(event) => {
+            event.preventDefault();
+            if (busy || !note.trim()) return;
+            void act(async () => {
+              await addAdminOrderNote(orderNumber, note.trim());
+              setNote("");
+            });
+          }}>
+            <label>Private note<textarea className="field min-h-20 py-2" required maxLength={2000} disabled={busy}
+              value={note} onChange={(event) => setNote(event.target.value)} /></label>
+            <button className="btn btn-primary" disabled={busy || !note.trim()}>Add note</button>
+          </form>
+        </div>
       </section>
     </div>
   );

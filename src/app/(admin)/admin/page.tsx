@@ -88,6 +88,10 @@ export default function AdminDashboardPage() {
             value={formatPrice(q.data.last30Days.totalPaise)}
             note={`${q.data.last30Days.count} confirmed orders`}
           />
+          <StatCard label="Awaiting payment" value={String(q.data.awaitingPayment)} href="/admin/orders?status=PENDING_PAYMENT" />
+          <StatCard label="Open returns" value={String(q.data.openReturns)} href="/admin/returns" />
+          <StatCard label="New enquiries" value={String(q.data.newEnquiries)} href="/admin/enquiries" />
+          {q.data.refundsWaiting != null && <StatCard label="Refunds waiting" value={String(q.data.refundsWaiting)} />}
         </div>
       )}
 

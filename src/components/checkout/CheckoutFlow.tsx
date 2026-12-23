@@ -22,7 +22,7 @@ import { CartView } from "./CartView";
 import { usePayment } from "@/components/orders/PayNow";
 import { Button } from "@/components/ui/button";
 import type { DeliveryAddress, DeliveryAddressRequest } from "@/lib/types/address";
-import { isDevVerifiedAccount } from "@/lib/auth/devVerifiedAccounts";
+import { getCheckoutEligibility } from "@/lib/api/account";
 import { useMarket } from "@/components/market/MarketProvider";
 import { isOnlineCheckoutAvailable } from "@/lib/market/rollout";
 
@@ -37,6 +37,7 @@ export function CheckoutFlow() {
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
   const [loading, setLoading] = useState(true);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [cartBusy, setCartBusy] = useState(false);
   const [placingOrder, setPlacingOrder] = useState(false);
   const [verifyingStatus, setVerifyingStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [migrationWarning, setMigrationWarning] = useState<string | null>(null);
@@ -143,10 +144,14 @@ export function CheckoutFlow() {
       setCheckoutError(t("selectAddress"));
       return;
     }
+    if (placingOrder || paying || !canPlaceOrder) return;
     setPlacingOrder(true);
     setCheckoutError(null);
 
     try {
+      if (!(await getCheckoutEligibility()).canCheckout) {
+        throw new Error(t("placeOrderVerification"));
+      }
       const order = await createOrder(addressId);
       await fetchServerCart();
       const paid = await pay(order.orderNumber);
@@ -279,14 +284,13 @@ export function CheckoutFlow() {
     );
   }
 
-  const cartSnapshot = cart as unknown as { items?: Array<{ variantId: string; available: boolean; pricePaise: number | null }>; itemCount?: number; hasUnavailableItems?: boolean } | null;
-  const hasCartItems = (cartSnapshot?.items?.length ?? 0) > 0;
-  const hasUnavailableItems = cartSnapshot?.hasUnavailableItems ?? false;
+  const hasCartItems = cart.items.length > 0;
+  const hasUnavailableItems = cart.hasUnavailableItems ?? false;
   const isCheckoutEmailVerified =
-    session.user?.emailVerified === true ||
-    isDevVerifiedAccount(session.user?.email);
+    session.user?.emailVerified === true;
 
   const canPlaceOrder =
+    !cartBusy &&
     hasCartItems &&
     !hasUnavailableItems &&
     Boolean(addressId) &&
@@ -484,7 +488,7 @@ export function CheckoutFlow() {
       </div>
 
       <aside className="lg:col-span-5">
-        <CartView compact />
+        <CartView compact checkout locked={placingOrder || paying} onCartBusyChange={setCartBusy} />
       </aside>
 
       {mockDialog}

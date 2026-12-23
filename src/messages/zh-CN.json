@@ -1,5 +1,7 @@
 {
   "Seller": {
+    "phoneCountryError": "请输入带国际区号的电话号码，例如 +91。",
+    "passwordSetupAfterApproval": "审核通过后，在卖家登录页面选择“忘记密码？”，通过电子邮件设置密码。",
     "apply": "成为卖家",
     "partner": "您是钻石供应商吗？",
     "login": "卖家登录",
@@ -460,6 +462,9 @@
       "needVerificationLink": "还需要另一个核查链接吗?"
     },
     "Cart": {
+      "couponCode": "优惠码",
+      "applyCoupon": "使用",
+      "couponError": "无法更新优惠券，请重试。",
       "title": "您的购物车",
       "emptyTitle": "购物车为空",
       "emptyDescription": "您尚未将钻石添加到购物车。",
@@ -698,6 +703,22 @@
       "nearPrefix": "近处"
     },
     "Catalog": {
+      "diamondColour": "钻石颜色",
+      "fancyColour": "彩钻颜色",
+      "fancyColours": {
+        "YELLOW": "黄色",
+        "PINK": "粉色",
+        "BLUE": "蓝色",
+        "GREEN": "绿色",
+        "ORANGE": "橙色",
+        "RED": "红色",
+        "PURPLE": "紫红色",
+        "VIOLET": "紫罗兰色",
+        "BROWN": "棕色",
+        "GRAY": "灰色",
+        "BLACK": "黑色",
+        "WHITE": "白色"
+      },
       "filters": "过滤器",
       "yourFilters": "您的过滤器",
       "refineDiamonds": "完善钻石",

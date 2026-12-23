@@ -1,5 +1,7 @@
 {
   "Seller": {
+    "phoneCountryError": "Geben Sie eine Telefonnummer mit internationaler Vorwahl ein, etwa +91.",
+    "passwordSetupAfterApproval": "Verwenden Sie nach der Freigabe „Passwort vergessen?“ auf der Verkäufer-Anmeldeseite, um Ihr Passwort per E-Mail festzulegen.",
     "apply": "Bei uns verkaufen",
     "partner": "Sie liefern Diamanten?",
     "login": "Verkäuferanmeldung",
@@ -621,6 +623,9 @@
       "nearPrefix": "In der Nähe von"
     },
     "Cart": {
+      "couponCode": "Gutscheincode",
+      "applyCoupon": "Einlösen",
+      "couponError": "Gutschein konnte nicht aktualisiert werden.",
       "title": "Ihr Warenkorb",
       "emptyTitle": "Ihr Warenkorb ist leer",
       "emptyDescription": "Sie haben Ihrem Warenkorb noch keine Diamanten hinzugefügt.",
@@ -707,6 +712,22 @@
       "migrationRemainPlural": "{count} nicht zugeordnete Warenkorbartikel sind noch vorhanden."
     },
     "Catalog": {
+      "diamondColour": "Diamantfarbe",
+      "fancyColour": "Fancy-Farbe",
+      "fancyColours": {
+        "YELLOW": "Gelb",
+        "PINK": "Rosa",
+        "BLUE": "Blau",
+        "GREEN": "Grün",
+        "ORANGE": "Orange",
+        "RED": "Rot",
+        "PURPLE": "Purpur",
+        "VIOLET": "Violett",
+        "BROWN": "Braun",
+        "GRAY": "Grau",
+        "BLACK": "Schwarz",
+        "WHITE": "Weiß"
+      },
       "filters": "Filter",
       "yourFilters": "Ihre Filter",
       "refineDiamonds": "Diamanten verfeinern",

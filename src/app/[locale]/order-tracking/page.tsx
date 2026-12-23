@@ -176,7 +176,7 @@ const [orderNumber, setOrderNumber] = useState("");
             </div>
             <div className="rounded-xl border border-line bg-stone p-4">
               <p className="text-slate uppercase tracking-wider text-[11px] font-mono">{t("courierTracking")}</p>
-              <p className="font-semibold text-ok mt-1">{result.shipment?.trackingUrl ? <a href={result.shipment.trackingUrl} target="_blank" rel="noopener noreferrer" className="underline">{t("openTracking")}</a> : t("sharedAfterDispatch")}</p>
+              <p className="font-semibold text-ok mt-1">{result.shipment?.trackingUrl && /^https?:\/\//i.test(result.shipment.trackingUrl) ? <a href={result.shipment.trackingUrl} target="_blank" rel="noopener noreferrer" className="underline">{t("openTracking")}</a> : t("sharedAfterDispatch")}</p>
             </div>
           </div>
 
@@ -187,27 +187,15 @@ const [orderNumber, setOrderNumber] = useState("");
             </h3>
 
             <ol className="relative border-l border-line ml-3 space-y-6">
-              <li className="ml-6">
-                <span className="absolute -left-1.5 mt-1.5 size-3 rounded-full border border-ink bg-ink" />
-                <p className="text-xs font-semibold text-ink">{t("confirmedTitle")}</p>
-                <p className="text-[11px] text-slate mt-0.5">{t("confirmedText")}</p>
-              </li>
-              <li className="ml-6">
-                <span className="absolute -left-1.5 mt-1.5 size-3 rounded-full border border-line bg-surface" />
-                <p className="text-xs font-semibold text-ink">{t("inspectionTitle")}</p>
-                <p className="text-[11px] text-slate mt-0.5">{t("inspectionText")}</p>
-              </li>
-              <li className="ml-6">
-                <span className="absolute -left-1.5 mt-1.5 size-3 rounded-full border border-line bg-surface" />
-                <p className="text-xs font-semibold text-ink">{t("handoverTitle")}</p>
-                <p className="text-[11px] text-slate mt-0.5">{t("handoverText")}</p>
-              </li>
-              <li className="ml-6">
-                <span className="absolute -left-1.5 mt-1.5 size-3 rounded-full border border-line bg-surface" />
-                <p className="text-xs font-semibold text-ink">{t("deliveredTitle")}</p>
-                <p className="text-[11px] text-slate mt-0.5">{t("deliveredText")}</p>
-              </li>
+              {(result.timeline?.length ? result.timeline : [{ status: result.status, at: null }]).map(({ status, at }) => (
+                <li key={status + at} className="ml-6">
+                  <span className="absolute -left-1.5 mt-1.5 size-3 rounded-full bg-ink" />
+                  <p className="text-xs font-semibold">{statusLabels[status] ?? status}</p>
+                  {at && <time className="text-xs text-slate" dateTime={at}>{new Date(at).toLocaleString(locale)}</time>}
+                </li>
+              ))}
             </ol>
+            {result.deliverTo && <p className="text-sm text-slate">{[result.deliverTo.city, result.deliverTo.pincode, result.deliverTo.countryCode].filter(Boolean).join(", ")}</p>}
           </div>
 
           {/* Action assistance */}

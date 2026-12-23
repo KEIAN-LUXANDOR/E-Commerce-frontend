@@ -179,6 +179,12 @@ export function MiniCartDrawer() {
                   {formatPrice(computedSubtotal)}
                 </span>
               </div>
+              {cart.coupon && (
+                <div className="space-y-1 text-sm">
+                  <div className="flex justify-between text-ok"><span>{cart.coupon.code}</span><span>−{formatPrice(cart.coupon.discountPaise)}</span></div>
+                  <div className="flex justify-between font-medium"><span>{t("totalAmount")}</span><span>{formatPrice(cart.totalPaise ?? computedSubtotal)}</span></div>
+                </div>
+              )}
               <p className="text-[11px] font-mono text-muted">
                 {t("freeDelivery")}
               </p>

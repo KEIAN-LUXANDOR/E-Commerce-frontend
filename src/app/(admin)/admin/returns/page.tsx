@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AdminHeader, AdminTable, ErrorNote, Loading, NotConnected, useAdminQuery } from "@/components/admin/AdminBits";
+import { AdminHeader, AdminPagination, AdminTable, ErrorNote, Loading, NotConnected, useAdminQuery } from "@/components/admin/AdminBits";
 import { listAdminReturns } from "@/lib/api/admin";
 import type { ReturnStatus } from "@/lib/types/order";
 import { RETURN_STATUS_LABEL } from "@/lib/types/order";
@@ -12,7 +12,8 @@ const STATUSES: (ReturnStatus | "")[] = ["", "REQUESTED", "APPROVED", "RECEIVED"
 
 export default function AdminReturnsPage() {
   const [status, setStatus] = useState<ReturnStatus | "">("");
-  const returns = useAdminQuery("adminReturns", () => listAdminReturns({ status: status || undefined }), [status]);
+  const [page, setPage] = useState(0);
+  const returns = useAdminQuery("adminReturns", () => listAdminReturns({ status: status || undefined, page, size: 20 }), [status, page]);
 
   return (
     <div className="space-y-5">
@@ -21,11 +22,12 @@ export default function AdminReturnsPage() {
       {returns.error && <ErrorNote message={returns.error} />}
       <label className="block max-w-xs space-y-1 text-sm">
         Status
-        <select value={status} onChange={(e) => setStatus(e.target.value as ReturnStatus | "")} className="field">
+        <select value={status} onChange={(e) => { setPage(0); setStatus(e.target.value as ReturnStatus | ""); }} className="field">
           {STATUSES.map((value) => <option key={value} value={value}>{value ? RETURN_STATUS_LABEL[value] : "All statuses"}</option>)}
         </select>
       </label>
       {returns.loading && <Loading />}
+      {returns.data && <AdminPagination page={page} totalPages={returns.data.totalPages} onChange={setPage} />}
       {returns.data && returns.data.items.length === 0 && <p className="border border-line bg-white p-6 text-sm text-slate">No return requests found.</p>}
       {returns.data && returns.data.items.length > 0 && (
         <AdminTable>

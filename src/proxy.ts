@@ -12,6 +12,8 @@ import {
   countryFromCloudflare,
 } from "@/lib/market/geo";
 
+import { isAdminRole } from "@/lib/types/auth";
+
 const SESSION_COOKIE = "JSESSIONID";
 const handleI18nRouting = createMiddleware(routing);
 
@@ -117,7 +119,7 @@ async function protectRoutes(request: NextRequest) {
         }
 
         const user = (await response.json()) as { role?: string };
-        if (user.role !== "ADMIN" && user.role !== "OWNER") {
+        if (!isAdminRole(user.role)) {
           return NextResponse.redirect(new URL("/admin/unauthorized", request.url));
         }
       } catch (error) {

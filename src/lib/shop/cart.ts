@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { createLocalStore } from "@/lib/local-store";
 import { hasShopSession, sessionStore } from "@/lib/session";
 import { ApiError, apiFetch } from "@/lib/api/client";
-import { addCartItem,  type Cart } from "@/lib/api/cart";
+import { addCartItem, applyCoupon, removeCoupon, type Cart } from "@/lib/api/cart";
 import type { Product } from "@/lib/types/product";
 import { mainVariant } from "@/lib/catalog/product";
 import { showToast } from "@/lib/stores";
@@ -12,7 +12,7 @@ import { showToast } from "@/lib/stores";
 const localCartStore = createLocalStore<string[]>("kl_guest_cart_v1", []);
 const unresolvedCartStore = createLocalStore<string[]>("kl_guest_cart_unresolved_v1", []);
 
-export interface CartSnapshot {
+export interface CartSnapshot extends Pick<Cart, "coupon" | "discountPaise" | "totalPaise"> {
   items: Array<Pick<Cart["items"][number], "variantId"> & Partial<Cart["items"][number]>>;
   itemCount: number;
   subtotalPaise: number;
@@ -33,12 +33,34 @@ function notifyCart() {
   cartListeners.forEach((l) => l());
 }
 
+let revision = 0;
+let cartOwner: string | undefined;
+
+function currentCart() {
+  const session = sessionStore.get();
+  return hasShopSession(session) && cartOwner === session.user?.id ? serverCart : null;
+}
+
+async function loadCart(request: () => Promise<Cart>) {
+  const session = sessionStore.get();
+  if (!hasShopSession(session)) return null;
+  const owner = session.user?.id;
+  const current = ++revision;
+  const data = await request();
+  if (current !== revision || sessionStore.get().user?.id !== owner) return null;
+  cartOwner = owner;
+  serverCart = data;
+  notifyCart();
+  return data;
+}
+
+export function updateCoupon(code: string | null) {
+  return loadCart(() => code === null ? removeCoupon() : applyCoupon(code.trim()));
+}
+
 export async function fetchServerCart(): Promise<CartSnapshot | null> {
   try {
-    const data = await apiFetch<Cart>("/account/cart");
-    serverCart = data;
-    notifyCart();
-    return data;
+    return await loadCart(() => apiFetch<Cart>("/account/cart", { cache: "no-store" }));
   } catch {
     return null;
   }
@@ -172,7 +194,7 @@ function getGuestCartSnapshot(localIds: string[]): CartSnapshot {
 }
 
 export const cartStore = {
-  get: () => serverCart,
+  get: currentCart,
   useCount: () => {
     const session = sessionStore.useSession();
     const localIds = localCartStore.useValue();
@@ -184,7 +206,7 @@ export const cartStore = {
       },
       () => {
         if (hasShopSession(session)) {
-          return serverCart?.itemCount || 0;
+          return currentCart()?.itemCount || 0;
         }
         return localIds.length;
       },
@@ -200,7 +222,7 @@ export const cartStore = {
         cartListeners.add(listener);
         return () => cartListeners.delete(listener);
       },
-      () => serverCart,
+      currentCart,
       () => null
     );
 

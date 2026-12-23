@@ -70,7 +70,7 @@ export function ProductCard({
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               loading={priority ? "eager" : "lazy"}
               fetchPriority={priority ? "high" : "auto"}
-              className="object-contain transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+              className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.035]"
               unoptimized
             />
           ) : (

@@ -16,6 +16,7 @@ const turbopackRoot = existsSync(join(frontendRoot, "node_modules", "next", "pac
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  allowedDevOrigins: ["127.0.0.1"],
   // Preserve the listener origin when the HTTPS proxy forwards to a loopback address.
   skipProxyUrlNormalize: true,
   async redirects() {

@@ -1,5 +1,7 @@
 {
   "Seller": {
+    "phoneCountryError": "أدخل رقم هاتف يتضمن رمز الاتصال الدولي، مثل +91.",
+    "passwordSetupAfterApproval": "بعد الموافقة، استخدم خيار «هل نسيت كلمة المرور؟» في صفحة تسجيل دخول البائع لتعيين كلمة المرور عبر البريد الإلكتروني.",
     "apply": "بِع معنا",
     "partner": "هل أنت مورّد ألماس؟",
     "login": "دخول البائع",
@@ -621,6 +623,9 @@
       "nearPrefix": "بالقرب من"
     },
     "Cart": {
+      "couponCode": "رمز الخصم",
+      "applyCoupon": "تطبيق",
+      "couponError": "تعذر تحديث الخصم. حاول مرة أخرى.",
       "title": "سلة التسوق",
       "emptyTitle": "سلة التسوق فارغة",
       "emptyDescription": "لم تضف أي ألماس إلى سلتك بعد.",
@@ -707,6 +712,22 @@
       "migrationRemainPlural": "يتبقى {count} عناصر غير محسومة في السلة."
     },
     "Catalog": {
+      "diamondColour": "لون الألماس",
+      "fancyColour": "الألوان المميزة",
+      "fancyColours": {
+        "YELLOW": "أصفر",
+        "PINK": "وردي",
+        "BLUE": "أزرق",
+        "GREEN": "أخضر",
+        "ORANGE": "برتقالي",
+        "RED": "أحمر",
+        "PURPLE": "أرجواني",
+        "VIOLET": "بنفسجي",
+        "BROWN": "بني",
+        "GRAY": "رمادي",
+        "BLACK": "أسود",
+        "WHITE": "أبيض"
+      },
       "filters": "عوامل التصفية",
       "yourFilters": "عوامل التصفية لديك",
       "refineDiamonds": "تصفية الألماس",

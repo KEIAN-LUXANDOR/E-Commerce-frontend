@@ -5,9 +5,9 @@
 | Area | Value | Evidence |
 |---|---|---|
 | Primary language | TypeScript and TSX | `tsconfig.json`, `src/` |
-| Runtime | Node.js 20.9.0 or newer (validated with 24.21.0) | `package.json`, validation terminal |
-| Package manager | npm 11.19.0 in the validation environment; lockfile version 3. The lockfile records an `e-commerce` root and `diamond-frontend` workspace. | `package.json`, `package-lock.json`, validation terminal |
-| Framework | Next.js 16.4.2 App Router, React 19.3.0 | `package.json`, `next.config.ts` |
+| Runtime | Node.js 22.13+ on 22.x, 24.x or 26+ (validated with 24.21.0) | `package.json`, validation terminal |
+| Package manager | npm 11.19.0 in the validation environment; lockfile version 3. The lockfile belongs to the standalone `diamond-frontend` project. | `package.json`, `package-lock.json`, validation terminal |
+| Framework | Next.js 16.4.6 App Router, React 19.3.0 | `package.json`, `next.config.ts` |
 | Styling | Tailwind CSS 4 with the Next Turbopack loader | `package.json`, `next.config.ts` |
 | Module/build system | ES modules, Next.js/Turbopack | `package.json`, `next.config.ts`, `tsconfig.json` |
 

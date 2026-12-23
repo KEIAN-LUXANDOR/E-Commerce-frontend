@@ -1,5 +1,7 @@
 {
   "Seller": {
+    "phoneCountryError": "Introduce un número de teléfono con su prefijo internacional, como +91.",
+    "passwordSetupAfterApproval": "Tras la aprobación, usa «¿Olvidaste tu contraseña?» en el acceso de vendedores para crear tu contraseña por correo electrónico.",
     "apply": "Vende con nosotros",
     "partner": "¿Suministras diamantes?",
     "login": "Acceso de vendedor",
@@ -621,6 +623,9 @@
       "nearPrefix": "Cerca de"
     },
     "Cart": {
+      "couponCode": "Código de descuento",
+      "applyCoupon": "Aplicar",
+      "couponError": "No se pudo actualizar el cupón.",
       "title": "Tu cesta",
       "emptyTitle": "Tu cesta está vacía",
       "emptyDescription": "Todavía no has añadido diamantes a tu cesta.",
@@ -707,6 +712,22 @@
       "migrationRemainPlural": "Quedan {count} artículos sin resolver en el carrito."
     },
     "Catalog": {
+      "diamondColour": "Color del diamante",
+      "fancyColour": "Color fantasía",
+      "fancyColours": {
+        "YELLOW": "Amarillo",
+        "PINK": "Rosa",
+        "BLUE": "Azul",
+        "GREEN": "Verde",
+        "ORANGE": "Naranja",
+        "RED": "Rojo",
+        "PURPLE": "Púrpura",
+        "VIOLET": "Violeta",
+        "BROWN": "Marrón",
+        "GRAY": "Gris",
+        "BLACK": "Negro",
+        "WHITE": "Blanco"
+      },
       "filters": "Filtros",
       "yourFilters": "Tus filtros",
       "refineDiamonds": "Refinar diamantes",

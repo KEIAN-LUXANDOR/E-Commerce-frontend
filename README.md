@@ -3,6 +3,14 @@
 Next.js storefront using the documented Spring Boot product and category APIs.
 It displays a clear empty state when the catalogue has no records.
 
+## Local development
+
+Use Node.js 24 with npm 11. The full toolchain requires Node 22.13+ on
+22.x, 24.x or 26+. Run `npm ci --include=optional` from the repository root.
+Keep optional dependencies enabled for the native SWC and Parcel binaries.
+Run `npm run dev` for the storefront and local stand-in API, or
+`npm run dev:frontend` if you already have a backend on port 8080.
+
 ## Languages
 
 The storefront supports English, Spanish, French, German, Arabic, Simplified
@@ -44,7 +52,7 @@ The workflow uses `.env.example` for non-production builds and only reads
 included in the uploaded release; the VM keeps its own copy and the deployment
 script carries it forward.
 
-The VM must already have a Next.js-supported Node.js version (20.9 or newer),
+The VM must already have a compatible Node.js version (24.x recommended),
 npm, PM2, and the `keian-frontend` PM2 process configured. Node.js 24 and npm
 11.6.2 match CI. The live app directory is `$HOME/keian-frontend`; its
 `.env.production` must exist. Configure the PM2 process to run `npm run start`

@@ -117,6 +117,13 @@ export async function importProductsCsv(file: File, dryRun: boolean) {
 
 // ---------- orders, packing, shipping ----------
 
+export function getAdminOrderStats() {
+  requireFeature("adminOrders");
+  return apiFetch<{ ordersByStatus: Partial<Record<OrderStatus, number>>; paymentsToRefund: number }>(
+    "/admin/orders/stats", { cache: "no-store" },
+  );
+}
+
 export async function listAdminOrders(f: { status?: OrderStatus; q?: string; page?: number; size?: number } = {}) {
   requireFeature("adminOrders");
   return apiFetch<Paged<AdminOrderSummary>>(`/admin/orders${qs({ ...f })}`, { cache: "no-store" });

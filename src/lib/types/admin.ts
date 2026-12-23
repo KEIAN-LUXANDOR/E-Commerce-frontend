@@ -72,6 +72,7 @@ export interface AdminSummary {
   last30Days: { count: number; totalPaise: number };
   activeDiamonds: number;
   soldLast30Days: number;
+  refundsWaiting?: number;
   openReturns: number;
   newEnquiries: number;
 }
@@ -90,6 +91,14 @@ export interface AdminOrderSummary {
 export interface AdminOrder extends Order {
   customer: { id: string; fullName: string; email: string; phone: string | null };
   payment: { razorpayOrderId: string | null; razorpayPaymentId: string | null; method: string | null; paidAt: string | null } | null;
+  payments?: {
+    attemptNumber: number; razorpayOrderId: string; razorpayPaymentId: string | null;
+    amountPaise: number; status: string; failureReason: string | null; createdAt: string;
+  }[];
+  refunds?: {
+    id: string; amountPaise: number; currency: string; status: string; reason: string;
+    razorpayRefundId: string | null; lastError: string | null; requestedBy: string; createdAt: string;
+  }[];
   history: { status: OrderStatus; at: string; by: string | null; note: string | null }[];
   notes: { at: string; by: string; text: string }[];
 }

@@ -37,6 +37,9 @@ coverage/
 TEST_REPORT.md
 **/__tests__/
 **/*.test.*
+!src/components/seller/SellerFlow.test.tsx
+!src/lib/api/commerce.test.ts
+!src/lib/catalog/query.test.ts
 **/*.spec.*
 vitest.config.*
 playwright.config.*

@@ -19,7 +19,7 @@ export function Pagination({
   totalPages: number;
   includeOrigin?: boolean;
 }) {
-  const t = useTranslations("Customer.Catalog");
+  const t = useTranslations("Customer.Common");
   const current = query.page ?? 0;
   if (totalPages <= 1) return null;
 
